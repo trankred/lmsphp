@@ -1,0 +1,2 @@
+Публичная сокращенная копия; потенциально конфиденциальные строки исключены. Для фрагментов 04 и 05 сохранены только отдельные запросы и определения схемы.
+The requested file reference is not currently visible. Use files.search or files.list to rediscover the file, then retry with a returned ref_id or file_id.
