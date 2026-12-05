@@ -9,6 +9,7 @@ final class DeleteService extends BaseModel {
             $item=$this->fetchOne("SELECT * FROM $table WHERE id=? FOR UPDATE",[$id]);
             if (!$item) throw new DomainException('Объект не найден.');
             if ($type==='user') {
+                if ((new Badge($this->pdo))->available() && $this->fetchOne('SELECT badge_id FROM student_badges WHERE student_id=? LIMIT 1',[$id])) throw new DomainException('Нельзя удалить пользователя с наградами.');
                 if ($item['role']==='admin' || (int)$item['total_points']!==0 || (int)$item['score']!==0) throw new DomainException('Нельзя удалить администратора или пользователя с баллами.');
                 $history=$this->fetchOne('SELECT id FROM quiz_attempts WHERE student_id=? LIMIT 1 FOR UPDATE',[$id]);
             } elseif ($type==='quiz') {
