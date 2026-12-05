@@ -1,13 +1,16 @@
 <?php
 require __DIR__.'/config.php';
 if (!isAdmin()) { http_response_code(403); exit('Нет доступа.'); }
-$u=new User($pdo); $c=new Course($pdo);
+$u=new User($pdo); $c=new Course($pdo); $badgeModel=new Badge($pdo);
 $tab=(string)($_GET['tab']??'create');
-if (!in_array($tab,['create','users','courses'],true)) $tab='create';
+if (!in_array($tab,['create','users','courses','badges'],true)) $tab='create';
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     Security::requirePost();
     try {
         switch ($_POST['action']??'') {
+            case 'create_badge': $badgeModel->create($_POST); break;
+            case 'update_badge': $badgeModel->update((int)($_POST['badge_id']??0),$_POST); break;
+            case 'award_badge': $badgeModel->award((int)($_POST['badge_id']??0),(int)($_POST['student_id']??0),(int)$_SESSION['user_id'],(string)($_POST['reason']??'')); break;
             case 'delete_user': (new DeleteService($pdo))->remove('user',(int)$_POST['id'],(int)$_SESSION['user_id']); break;
             case 'delete_course': (new DeleteService($pdo))->remove('course',(int)$_POST['id'],(int)$_SESSION['user_id']); break;
             case 'create_user': $u->createUser($_POST); break;
@@ -22,4 +25,4 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     } catch (DomainException|InvalidArgumentException $e) { MessageHandler::setError($e->getMessage()); }
     redirect('admin.php?tab='.$tab);
 }
-includeTemplate('pages/admin.php',['tab'=>$tab,'users'=>$u->getAllUsers(),'courses'=>$c->getAllCourses(),'flash'=>MessageHandler::getAndClear()]);
+includeTemplate('pages/admin.php',['tab'=>$tab,'users'=>$u->getAllUsers(),'courses'=>$c->getAllCourses(),'badges'=>$tab==='badges'?$badgeModel->all():[],'awardHistory'=>$tab==='badges'?$badgeModel->history():[],'flash'=>MessageHandler::getAndClear()]);
