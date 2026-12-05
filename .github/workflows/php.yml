@@ -39,7 +39,7 @@ jobs:
           php -r 'file_put_contents("config.local.php", "<?php return ".var_export(["dsn"=>getenv("LMS_TEST_DSN"),"username"=>"root","password"=>"test-only","debug"=>true],true).";");'
           php -S 127.0.0.1:8080 > /tmp/lms-http.log 2>&1 &
           sleep 2
-          python3 tests/http.py
+          python3 -P tests/http.py
         env:
           LMS_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=lms_test;charset=utf8mb4'
   package:
