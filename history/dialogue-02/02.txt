@@ -1,0 +1,1609 @@
+Source: Вставленный текст(20261205-043440).txt
+Upload: unknown
+Historical transcript; sensitive configuration redacted.
+
+7. tabs/courses_tab.php
+php
+<?php
+// templates/admin/tabs/courses_tab.php
+?>
+
+<div class="tab-pane fade <?= $activeTab === 'courses' ? 'show active' : '' ?>" 
+     id="courses" 
+     role="tabpanel">
+    
+    <!-- Courses Management Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1">Управление курсами</h4>
+            <p class="text-muted mb-0">Создание, редактирование и управление учебными курсами</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="?tab=create" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Создать курс
+            </a>
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-grid-3x3-gap"></i> Вид
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item active view-option" href="#" data-view="grid">
+                        <i class="bi bi-grid-3x3-gap"></i> Плитки
+                    </a></li>
+                    <li><a class="dropdown-item view-option" href="#" data-view="list">
+                        <i class="bi bi-list-ul"></i> Список
+                    </a></li>
+                    <li><a class="dropdown-item view-option" href="#" data-view="table">
+                        <i class="bi bi-table"></i> Таблица
+                    </a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Courses Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Поиск курсов</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" class="form-control" id="coursesSearch" 
+                               placeholder="Поиск по названию, описанию..." 
+                               value="<?= escape($_GET['search'] ?? '') ?>">
+                        <button class="btn btn-outline-secondary" type="button" id="clearCoursesSearch">
+                            <i class="bi bi-x-circle"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Статус</label>
+                    <select class="form-select" id="courseStatusFilter">
+                        <option value="">Все курсы</option>
+                        <option value="active" <?= ($_GET['status'] ?? '') === 'active' ? 'selected' : '' ?>>Активные</option>
+                        <option value="popular" <?= ($_GET['status'] ?? '') === 'popular' ? 'selected' : '' ?>>Популярные</option>
+                        <option value="new" <?= ($_GET['status'] ?? '') === 'new' ? 'selected' : '' ?>>Новые</option>
+                        <option value="empty" <?= ($_GET['status'] ?? '') === 'empty' ? 'selected' : '' ?>>Без тестов</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Сортировка</label>
+                    <select class="form-select" id="sortCourses">
+                        <option value="created_at" <?= ($_GET['sort'] ?? 'created_at') === 'created_at' ? 'selected' : '' ?>>По дате создания</option>
+                        <option value="title" <?= ($_GET['sort'] ?? '') === 'title' ? 'selected' : '' ?>>По названию</option>
+                        <option value="students" <?= ($_GET['sort'] ?? '') === 'students' ? 'selected' : '' ?>>По количеству студентов</option>
+                        <option value="quizzes" <?= ($_GET['sort'] ?? '') === 'quizzes' ? 'selected' : '' ?>>По количеству тестов</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Показывать</label>
+                    <select class="form-select" id="itemsPerPage">
+                        <option value="12">12</option>
+                        <option value="24">24</option>
+                        <option value="48">48</option>
+                        <option value="all">Все</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Courses Summary -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="h2 mb-0"><?= $courseModel->getCoursesCount() ?></div>
+                            <div>Всего курсов</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-journals display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="h2 mb-0"><?= array_sum(array_column($courses, 'student_count')) ?></div>
+                            <div>Всего студентов</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-people display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="h2 mb-0"><?= array_sum(array_column($courses, 'quiz_count')) ?></div>
+                            <div>Всего тестов</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-question-circle display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="h2 mb-0"><?= count($popularCourses ?? []) ?></div>
+                            <div>Популярных курсов</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-star display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Courses Grid View -->
+    <div id="coursesGridView" class="courses-view">
+        <div class="row" id="coursesGrid">
+            <?php if (empty($courses)): ?>
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-journals text-muted" style="font-size: 4rem;"></i>
+                        <h4 class="text-muted mt-3">Курсы не найдены</h4>
+                        <p class="text-muted">Создайте первый курс чтобы начать работу с платформой</p>
+                        <a href="?tab=create" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Создать курс
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <?php else: ?>
+            <?php foreach ($courses as $course): ?>
+            <div class="col-xl-4 col-lg-6 mb-4 course-item" 
+                 data-course-id="<?= $course['id'] ?>"
+                 data-students="<?= $course['student_count'] ?? 0 ?>"
+                 data-quizzes="<?= $course['quiz_count'] ?? 0 ?>"
+                 data-created="<?= strtotime($course['created_at']) ?>">
+                <div class="card course-card h-100">
+                    <div class="card-header position-relative">
+                        <h5 class="card-title mb-0 text-truncate" title="<?= escape($course['title']) ?>">
+                            <?= escape($course['title']) ?>
+                        </h5>
+                        <div class="course-actions position-absolute top-0 end-0 p-2">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" 
+                                        type="button" 
+                                        data-bs-toggle="dropdown">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="course.php?id=<?= $course['id'] ?>">
+                                            <i class="bi bi-eye text-primary"></i> Просмотр
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="edit_course.php?id=<?= $course['id'] ?>">
+                                            <i class="bi bi-pencil text-warning"></i> Редактировать
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="edit_slides.php?id=<?= $course['id'] ?>">
+                                            <i class="bi bi-images text-info"></i> Слайды
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a class="dropdown-item text-danger" 
+                                           href="?delete_course=<?= $course['id'] ?>"
+                                           onclick="return confirm('Вы уверены, что хотите удалить курс \"<?= escape($course['title']) ?>\"?')">
+                                            <i class="bi bi-trash"></i> Удалить
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <!-- Course Description -->
+                        <p class="card-text text-muted course-description">
+                            <?php if (!empty($course['description'])): ?>
+                                <?= strlen($course['description']) > 120 ? 
+                                    substr(escape($course['description']), 0, 120) . '...' : 
+                                    escape($course['description']) ?>
+                            <?php else: ?>
+                                <span class="text-muted fst-italic">Описание отсутствует</span>
+                            <?php endif; ?>
+                        </p>
+                        
+                        <!-- Course Stats -->
+                        <div class="course-stats mb-3">
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <div class="stat-value text-primary"><?= $course['student_count'] ?? 0 ?></div>
+                                    <div class="stat-label small text-muted">Студентов</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="stat-value text-success"><?= $course['quiz_count'] ?? 0 ?></div>
+                                    <div class="stat-label small text-muted">Тестов</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="stat-value text-info">
+                                        <?= date('d.m.Y', strtotime($course['created_at'])) ?>
+                                    </div>
+                                    <div class="stat-label small text-muted">Создан</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Course Metadata -->
+                        <div class="course-meta small text-muted">
+                            <div class="mb-1">
+                                <i class="bi bi-person"></i> 
+                                Создатель: <?= escape($course['first_name'] . ' ' . $course['last_name']) ?>
+                            </div>
+                            <?php if (isset($course['last_activity'])): ?>
+                            <div>
+                                <i class="bi bi-clock"></i> 
+                                Активность: <?= date('d.m.Y', strtotime($course['last_activity'])) ?>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer bg-transparent">
+                        <div class="d-flex gap-2 flex-wrap">
+                            <a href="course.php?id=<?= $course['id'] ?>" class="btn btn-primary btn-sm flex-fill">
+                                <i class="bi bi-eye"></i> Просмотр
+                            </a>
+                            <a href="edit_course.php?id=<?= $course['id'] ?>" class="btn btn-outline-warning btn-sm">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="edit_slides.php?id=<?= $course['id'] ?>" class="btn btn-outline-info btn-sm">
+                                <i class="bi bi-images"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Courses Table View (Hidden by default) -->
+    <div id="coursesTableView" class="courses-view d-none">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-table"></i> Таблица курсов
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="coursesTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Курс</th>
+                                <th width="200">Создатель</th>
+                                <th width="100" class="text-center">Студенты</th>
+                                <th width="100" class="text-center">Тесты</th>
+                                <th width="120">Статус</th>
+                                <th width="120">Дата создания</th>
+                                <th width="150" class="text-center">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($courses as $course): ?>
+                            <tr>
+                                <td>
+                                    <div class="fw-bold"><?= escape($course['title']) ?></div>
+                                    <small class="text-muted">
+                                        <?= !empty($course['description']) ? 
+                                            substr(escape($course['description']), 0, 100) . '...' : 
+                                            'Описание отсутствует' ?>
+                                    </small>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        <?= escape($course['first_name'] . ' ' . $course['last_name']) ?>
+                                    </small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-info"><?= $course['student_count'] ?? 0 ?></span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-warning"><?= $course['quiz_count'] ?? 0 ?></span>
+                                </td>
+                                <td>
+                                    <?php
+                                    $studentCount = $course['student_count'] ?? 0;
+                                    $quizCount = $course['quiz_count'] ?? 0;
+                                    
+                                    if ($studentCount >= 10) {
+                                        $statusClass = 'bg-success';
+                                        $statusText = 'Популярный';
+                                    } elseif ($quizCount === 0) {
+                                        $statusClass = 'bg-secondary';
+                                        $statusText = 'Без тестов';
+                                    } elseif ($studentCount === 0) {
+                                        $statusClass = 'bg-info';
+                                        $statusText = 'Новый';
+                                    } else {
+                                        $statusClass = 'bg-primary';
+                                        $statusText = 'Активный';
+                                    }
+                                    ?>
+                                    <span class="badge <?= $statusClass ?>"><?= $statusText ?></span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        <?= date('d.m.Y', strtotime($course['created_at'])) ?>
+                                    </small>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="course.php?id=<?= $course['id'] ?>" class="btn btn-outline-primary">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="edit_course.php?id=<?= $course['id'] ?>" class="btn btn-outline-warning">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="edit_slides.php?id=<?= $course['id'] ?>" class="btn btn-outline-info">
+                                            <i class="bi bi-images"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <?php if (isset($totalPages) && $totalPages > 1): ?>
+    <div class="row mt-4">
+        <div class="col-12">
+            <nav aria-label="Навигация по курсам">
+                <ul class="pagination justify-content-center">
+                    <?php if ($currentPage > 1): ?>
+                    <li class="page-item">
+                        <a class="page-link" href="?tab=courses&page=<?= $currentPage - 1 ?><?= isset($search) ? '&search=' . urlencode($search) : '' ?><?= isset($status) ? '&status=' . $status : '' ?>">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    <?php endif; ?>
+                    
+                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                    <li class="page-item <?= $i == $currentPage ? 'active' : '' ?>">
+                        <a class="page-link" href="?tab=courses&page=<?= $i ?><?= isset($search) ? '&search=' . urlencode($search) : '' ?><?= isset($status) ? '&status=' . $status : '' ?>">
+                            <?= $i ?>
+                        </a>
+                    </li>
+                    <?php endforeach; ?>
+                    
+                    <?php if ($currentPage < $totalPages): ?>
+                    <li class="page-item">
+                        <a class="page-link" href="?tab=courses&page=<?= $currentPage + 1 ?><?= isset($search) ? '&search=' . urlencode($search) : '' ?><?= isset($status) ? '&status=' . $status : '' ?>">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    <?php endif; ?>
+                </ul>
+            </nav>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Quick Analytics -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-graph-up"></i> Распределение курсов
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="h4 text-primary mb-1">
+                                <?= count(array_filter($courses, fn($c) => ($c['student_count'] ?? 0) >= 10)) ?>
+                            </div>
+                            <small class="text-muted">Популярные</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h4 text-success mb-1">
+                                <?= count(array_filter($courses, fn($c) => ($c['quiz_count'] ?? 0) > 0)) ?>
+                            </div>
+                            <small class="text-muted">С тестами</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h4 text-warning mb-1">
+                                <?= count(array_filter($courses, fn($c) => ($c['quiz_count'] ?? 0) === 0)) ?>
+                            </div>
+                            <small class="text-muted">Без тестов</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-lightning"></i> Быстрые действия
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="?tab=create" class="btn btn-success btn-sm">
+                            <i class="bi bi-plus-circle"></i> Создать новый курс
+                        </a>
+                        <button class="btn btn-outline-primary btn-sm" id="viewPopularCourses">
+                            <i class="bi bi-star"></i> Показать популярные
+                        </button>
+                        <button class="btn btn-outline-warning btn-sm" id="viewEmptyCourses">
+                            <i class="bi bi-exclamation-triangle"></i> Курсы без тестов
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.course-card {
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.course-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--primary-color);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.course-actions .dropdown-toggle::after {
+    display: none;
+}
+
+.course-description {
+    min-height: 60px;
+    line-height: 1.4;
+}
+
+.course-stats {
+    background: rgba(248, 249, 250, 0.8);
+    padding: 0.75rem;
+    border-radius: 0.375rem;
+}
+
+.stat-value {
+    font-size: 1.25rem;
+    font-weight: bold;
+    line-height: 1;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+}
+
+.course-meta {
+    border-top: 1px solid #f8f9fa;
+    padding-top: 0.75rem;
+}
+
+/* View transitions */
+.courses-view {
+    transition: opacity 0.3s ease;
+}
+
+.courses-view.hidden {
+    display: none;
+    opacity: 0;
+}
+
+.courses-view.active {
+    display: block;
+    opacity: 1;
+}
+
+/* Table view specific */
+#coursesTableView .table td {
+    vertical-align: middle;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .course-card .card-body {
+        padding: 1rem;
+    }
+    
+    .course-stats .stat-value {
+        font-size: 1rem;
+    }
+    
+    .course-actions {
+        position: static !important;
+        margin-top: 0.5rem;
+    }
+}
+
+/* Animation for course cards */
+@keyframes fadeInScale {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.course-item {
+    animation: fadeInScale 0.5s ease-out;
+}
+
+/* Status badges */
+.badge.bg-success {
+    background: linear-gradient(135deg, #28a745, #20c997) !important;
+}
+
+.badge.bg-primary {
+    background: linear-gradient(135deg, #007bff, #6f42c1) !important;
+}
+
+.badge.bg-info {
+    background: linear-gradient(135deg, #17a2b8, #6f42c1) !important;
+}
+
+.badge.bg-warning {
+    background: linear-gradient(135deg, #ffc107, #fd7e14) !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const coursesSearch = document.getElementById('coursesSearch');
+    const courseStatusFilter = document.getElementById('courseStatusFilter');
+    const sortCourses = document.getElementById('sortCourses');
+    const itemsPerPage = document.getElementById('itemsPerPage');
+    const clearCoursesSearch = document.getElementById('clearCoursesSearch');
+    const viewOptions = document.querySelectorAll('.view-option');
+    const coursesGridView = document.getElementById('coursesGridView');
+    const coursesTableView = document.getElementById('coursesTableView');
+    const viewPopularCourses = document.getElementById('viewPopularCourses');
+    const viewEmptyCourses = document.getElementById('viewEmptyCourses');
+
+    // View switching
+    viewOptions.forEach(option => {
+        option.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Update active class
+            viewOptions.forEach(opt => opt.classList.remove('active'));
+            this.classList.add('active');
+            
+            const view = this.getAttribute('data-view');
+            switchView(view);
+        });
+    });
+
+    function switchView(view) {
+        // Store preference in localStorage
+        localStorage.setItem('coursesView', view);
+        
+        switch(view) {
+            case 'grid':
+                coursesGridView.classList.remove('d-none');
+                coursesTableView.classList.add('d-none');
+                break;
+            case 'list':
+                // Could implement list view here
+                coursesGridView.classList.remove('d-none');
+                coursesTableView.classList.add('d-none');
+                // Modify grid to list style
+                document.getElementById('coursesGrid').classList.add('row-cols-1');
+                break;
+            case 'table':
+                coursesGridView.classList.add('d-none');
+                coursesTableView.classList.remove('d-none');
+                break;
+        }
+    }
+
+    // Filter courses
+    function filterCourses() {
+        const searchTerm = coursesSearch.value.toLowerCase();
+        const statusFilterValue = courseStatusFilter.value;
+        
+        const courseItems = document.querySelectorAll('.course-item');
+        let visibleCount = 0;
+        
+        courseItems.forEach(item => {
+            const title = item.querySelector('.card-title').textContent.toLowerCase();
+            const description = item.querySelector('.course-description').textContent.toLowerCase();
+            const students = parseInt(item.getAttribute('data-students'));
+            const quizzes = parseInt(item.getAttribute('data-quizzes'));
+            const created = parseInt(item.getAttribute('data-created'));
+            
+            const matchesSearch = title.includes(searchTerm) || description.includes(searchTerm);
+            let matchesStatus = true;
+            
+            switch(statusFilterValue) {
+                case 'active':
+                    matchesStatus = students > 0 && quizzes > 0;
+                    break;
+                case 'popular':
+                    matchesStatus = students >= 10;
+                    break;
+                case 'new':
+                    const oneWeekAgo = Date.now() / 1000 - (7 * 24 * 60 * 60);
+                    matchesStatus = created > oneWeekAgo;
+                    break;
+                case 'empty':
+                    matchesStatus = quizzes === 0;
+                    break;
+            }
+            
+            const isVisible = matchesSearch && matchesStatus;
+            item.style.display = isVisible ? '' : 'none';
+            
+            if (isVisible) visibleCount++;
+        });
+        
+        // Update table view as well
+        const tableRows = coursesTableView.querySelectorAll('tbody tr');
+        tableRows.forEach(row => {
+            const title = row.querySelector('td:first-child .fw-bold').textContent.toLowerCase();
+            const description = row.querySelector('td:first-child small').textContent.toLowerCase();
+            const matchesSearch = title.includes(searchTerm) || description.includes(searchTerm);
+            row.style.display = matchesSearch ? '' : 'none';
+        });
+    }
+
+    // Quick filters
+    viewPopularCourses.addEventListener('click', function() {
+        courseStatusFilter.value = 'popular';
+        filterCourses();
+    });
+
+    viewEmptyCourses.addEventListener('click', function() {
+        courseStatusFilter.value = 'empty';
+        filterCourses();
+    });
+
+    // Event listeners
+    coursesSearch.addEventListener('input', filterCourses);
+    courseStatusFilter.addEventListener('change', filterCourses);
+    sortCourses.addEventListener('change', function() {
+        window.location.href = `?tab=courses&sort=${this.value}`;
+    });
+
+    itemsPerPage.addEventListener('change', function() {
+        // For real implementation, this would reload the page with new limit
+        console.log('Items per page changed to:', this.value);
+    });
+
+    clearCoursesSearch.addEventListener('click', function() {
+        coursesSearch.value = '';
+        filterCourses();
+        coursesSearch.focus();
+    });
+
+    // Initialize view from localStorage
+    const savedView = localStorage.getItem('coursesView') || 'grid';
+    const savedOption = document.querySelector(`.view-option[data-view="${savedView}"]`);
+    if (savedOption) {
+        savedOption.click();
+    }
+
+    // Initialize filters
+    filterCourses();
+
+    // Add animation to cards on load
+    const courseItems = document.querySelectorAll('.course-item');
+    courseItems.forEach((item, index) => {
+        item.style.animationDelay = `${index * 0.1}s`;
+    });
+});
+</script>
+Теперь перейдем к файлам из папки assets. Продолжить с assets/css/main.css?
+
+да
+8. assets/css/main.css
+css
+/* assets/css/main.css */
+
+/* CSS Variables */
+:root {
+    /* Primary Colors */
+    --primary-color: #3498db;
+    --primary-dark: #2980b9;
+    --primary-light: #5dade2;
+    
+    /* Secondary Colors */
+    --secondary-color: #2c3e50;
+    --secondary-light: #34495e;
+    --secondary-dark: #1a252f;
+    
+    /* Status Colors */
+    --success-color: #27ae60;
+    --success-light: #2ecc71;
+    --success-dark: #229954;
+    
+    --warning-color: #f39c12;
+    --warning-light: #f1c40f;
+    --warning-dark: #e67e22;
+    
+    --danger-color: #e74c3c;
+    --danger-light: #e67e22;
+    --danger-dark: #c0392b;
+    
+    --info-color: #17a2b8;
+    --info-light: #48c9b0;
+    --info-dark: #138496;
+    
+    /* Neutral Colors */
+    --light-bg: #f8f9fa;
+    --light-border: #dee2e6;
+    --dark-bg: #343a40;
+    --dark-text: #2c3e50;
+    --gray-text: #6c757d;
+    --white: #ffffff;
+    --black: #000000;
+    
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    --gradient-success: linear-gradient(135deg, var(--success-color), var(--success-light));
+    --gradient-warning: linear-gradient(135deg, var(--warning-color), var(--warning-light));
+    --gradient-danger: linear-gradient(135deg, var(--danger-color), var(--danger-light));
+    
+    /* Shadows */
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.1);
+    --shadow-md: 0 4px 8px rgba(0,0,0,0.12);
+    --shadow-lg: 0 8px 25px rgba(0,0,0,0.15);
+    --shadow-xl: 0 15px 35px rgba(0,0,0,0.2);
+    
+    /* Border Radius */
+    --border-radius: 10px;
+    --border-radius-sm: 6px;
+    --border-radius-lg: 15px;
+    
+    /* Transitions */
+    --transition: all 0.3s ease;
+    --transition-fast: all 0.15s ease;
+    --transition-slow: all 0.5s ease;
+    
+    /* Spacing */
+    --spacing-xs: 0.25rem;
+    --spacing-sm: 0.5rem;
+    --spacing-md: 1rem;
+    --spacing-lg: 1.5rem;
+    --spacing-xl: 2rem;
+    --spacing-xxl: 3rem;
+}
+
+/* Reset and Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    color: var(--dark-text);
+    background-color: #f5f5f5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: var(--spacing-md);
+    color: var(--secondary-color);
+}
+
+h1 { font-size: 2.5rem; }
+h2 { font-size: 2rem; }
+h3 { font-size: 1.75rem; }
+h4 { font-size: 1.5rem; }
+h5 { font-size: 1.25rem; }
+h6 { font-size: 1rem; }
+
+.lead {
+    font-size: 1.1rem;
+    font-weight: 300;
+    color: var(--gray-text);
+}
+
+.text-primary { color: var(--primary-color) !important; }
+.text-success { color: var(--success-color) !important; }
+.text-warning { color: var(--warning-color) !important; }
+.text-danger { color: var(--danger-color) !important; }
+.text-info { color: var(--info-color) !important; }
+.text-muted { color: var(--gray-text) !important; }
+
+/* Layout */
+.container {
+    width: 100%;
+    padding-right: var(--spacing-md);
+    padding-left: var(--spacing-md);
+    margin-right: auto;
+    margin-left: auto;
+}
+
+@media (min-width: 576px) {
+    .container {
+        max-width: 540px;
+    }
+}
+
+@media (min-width: 768px) {
+    .container {
+        max-width: 720px;
+    }
+}
+
+@media (min-width: 992px) {
+    .container {
+        max-width: 960px;
+    }
+}
+
+@media (min-width: 1200px) {
+    .container {
+        max-width: 1140px;
+    }
+}
+
+.container-fluid {
+    width: 100%;
+    padding-right: var(--spacing-md);
+    padding-left: var(--spacing-md);
+    margin-right: auto;
+    margin-left: auto;
+}
+
+/* Main Container */
+.main-container {
+    min-height: calc(100vh - 120px);
+    padding-top: var(--spacing-lg);
+    padding-bottom: var(--spacing-xl);
+}
+
+/* Cards */
+.card {
+    background: var(--white);
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: var(--spacing-lg);
+    transition: var(--transition);
+}
+
+.card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.card-header {
+    background: var(--gradient-primary);
+    color: var(--white);
+    border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+    border: none;
+    font-weight: 600;
+    padding: var(--spacing-lg);
+}
+
+.card-body {
+    padding: var(--spacing-lg);
+}
+
+.card-footer {
+    background-color: rgba(0, 0, 0, 0.03);
+    border-top: 1px solid var(--light-border);
+    padding: var(--spacing-md) var(--spacing-lg);
+}
+
+/* Buttons */
+.btn {
+    border: none;
+    border-radius: var(--border-radius-sm);
+    padding: 0.75rem 1.5rem;
+    font-weight: 500;
+    transition: var(--transition);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    line-height: 1.2;
+}
+
+.btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+}
+
+.btn-primary {
+    background: var(--gradient-primary);
+    color: var(--white);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+    transform: translateY(-1px);
+    color: var(--white);
+}
+
+.btn-success {
+    background: var(--gradient-success);
+    color: var(--white);
+}
+
+.btn-warning {
+    background: var(--gradient-warning);
+    color: var(--white);
+}
+
+.btn-danger {
+    background: var(--gradient-danger);
+    color: var(--white);
+}
+
+.btn-outline-primary {
+    border: 2px solid var(--primary-color);
+    color: var(--primary-color);
+    background: transparent;
+}
+
+.btn-outline-primary:hover {
+    background: var(--primary-color);
+    color: var(--white);
+}
+
+.btn-sm {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+}
+
+.btn-lg {
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+}
+
+.btn-block {
+    width: 100%;
+}
+
+/* Forms */
+.form-control {
+    border: 2px solid var(--light-border);
+    border-radius: var(--border-radius-sm);
+    padding: 0.75rem 1rem;
+    transition: var(--transition);
+    font-size: 0.9rem;
+}
+
+.form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+}
+
+.form-label {
+    font-weight: 500;
+    margin-bottom: var(--spacing-sm);
+    color: var(--dark-text);
+}
+
+.form-text {
+    color: var(--gray-text);
+    font-size: 0.875rem;
+}
+
+.form-select {
+    border: 2px solid var(--light-border);
+    border-radius: var(--border-radius-sm);
+    padding: 0.75rem 1rem;
+    transition: var(--transition);
+}
+
+.form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+}
+
+/* Tables */
+.table {
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 0;
+}
+
+.table th {
+    background-color: var(--light-bg);
+    border-bottom: 2px solid var(--primary-color);
+    font-weight: 600;
+    padding: 1rem;
+    color: var(--secondary-color);
+}
+
+.table td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+    border-top: 1px solid var(--light-border);
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(248, 249, 250, 0.5);
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+
+/* Badges */
+.badge {
+    font-size: 0.8em;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+}
+
+.badge.bg-primary { background: var(--gradient-primary) !important; }
+.badge.bg-success { background: var(--gradient-success) !important; }
+.badge.bg-warning { background: var(--gradient-warning) !important; }
+.badge.bg-danger { background: var(--gradient-danger) !important; }
+.badge.bg-info { background: linear-gradient(135deg, var(--info-color), var(--info-light)) !important; }
+
+/* Alerts */
+.alert {
+    border: none;
+    border-radius: var(--border-radius);
+    padding: 1rem 1.5rem;
+    margin-bottom: var(--spacing-md);
+}
+
+.alert-success {
+    background: var(--gradient-success);
+    color: var(--white);
+}
+
+.alert-danger {
+    background: var(--gradient-danger);
+    color: var(--white);
+}
+
+.alert-warning {
+    background: var(--gradient-warning);
+    color: var(--white);
+}
+
+.alert-info {
+    background: linear-gradient(135deg, var(--info-color), var(--info-light));
+    color: var(--white);
+}
+
+/* Progress Bars */
+.progress {
+    height: 8px;
+    border-radius: 10px;
+    background-color: var(--light-bg);
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: var(--gradient-primary);
+    transition: width 0.6s ease;
+}
+
+/* Navigation Tabs */
+.nav-tabs {
+    border-bottom: 2px solid var(--light-border);
+}
+
+.nav-tabs .nav-link {
+    color: var(--secondary-color);
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-weight: 500;
+    transition: var(--transition);
+}
+
+.nav-tabs .nav-link.active {
+    background: var(--gradient-primary);
+    color: var(--white);
+    border: none;
+}
+
+.nav-tabs .nav-link:hover {
+    border: none;
+    color: var(--primary-color);
+}
+
+/* Sidebar */
+.sidebar {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-sm);
+    padding: var(--spacing-lg);
+}
+
+.sidebar .nav-link {
+    color: var(--secondary-color);
+    padding: 12px 20px;
+    border-radius: var(--border-radius-sm);
+    margin-bottom: 5px;
+    transition: var(--transition);
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    background: var(--gradient-primary);
+    color: var(--white);
+    transform: translateX(5px);
+}
+
+/* Slide Navigation */
+.slide-navigation {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    padding: 15px;
+    box-shadow: var(--shadow-sm);
+    text-align: center;
+}
+
+.slide-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--primary-color);
+    background: var(--white);
+    color: var(--primary-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 5px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: var(--transition);
+}
+
+.slide-btn:hover,
+.slide-btn.active {
+    background: var(--primary-color);
+    color: var(--white);
+    transform: scale(1.1);
+}
+
+/* Visual Editor */
+.editor-toolbar {
+    background: var(--light-bg);
+    padding: 10px;
+    border: 1px solid var(--light-border);
+    border-bottom: none;
+    border-radius: var(--border-radius-sm) var(--border-radius-sm) 0 0;
+}
+
+.editor-toolbar button {
+    margin: 2px;
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    background: var(--white);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.editor-toolbar button:hover {
+    background: var(--primary-color);
+    color: var(--white);
+    border-color: var(--primary-color);
+}
+
+.editor-content {
+    border: 1px solid var(--light-border);
+    border-radius: 0 0 var(--border-radius-sm) var(--border-radius-sm);
+    min-height: 200px;
+    padding: 15px;
+    background: var(--white);
+}
+
+/* Questions & Quiz Items */
+.question-item {
+    border: 1px solid var(--light-border);
+    border-radius: var(--border-radius);
+    padding: 20px;
+    margin-bottom: 20px;
+    background: var(--light-bg);
+    transition: var(--transition);
+}
+
+.question-item:hover {
+    box-shadow: var(--shadow-sm);
+}
+
+.quiz-item {
+    border-left: 4px solid var(--primary-color);
+    background: var(--white);
+    border-radius: var(--border-radius-sm);
+    padding: 1rem;
+    margin-bottom: 1rem;
+    transition: var(--transition);
+}
+
+.quiz-item:hover {
+    transform: translateX(5px);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Statistics Cards */
+.stats-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--white);
+    border-radius: var(--border-radius);
+    padding: 20px;
+    text-align: center;
+    transition: var(--transition);
+}
+
+.stats-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+}
+
+.stats-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin-bottom: 0;
+}
+
+.stats-label {
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+/* Breadcrumbs */
+.breadcrumb {
+    background: transparent;
+    padding: 0.75rem 0;
+    margin-bottom: 0;
+}
+
+.breadcrumb-item a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.breadcrumb-item.active {
+    color: var(--gray-text);
+}
+
+/* Footer */
+footer {
+    background: var(--secondary-color);
+    color: var(--white);
+    padding: 40px 0 20px;
+    margin-top: 60px;
+}
+
+footer a {
+    color: var(--white);
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+footer a:hover {
+    color: var(--primary-color);
+}
+
+/* Utility Classes */
+.text-gradient {
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.shadow-custom {
+    box-shadow: var(--shadow-sm);
+}
+
+.shadow-custom-lg {
+    box-shadow: var(--shadow-lg);
+}
+
+.border-radius-custom {
+    border-radius: var(--border-radius);
+}
+
+/* Loading States */
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.spinner-border {
+    color: var(--primary-color);
+}
+
+/* Empty States */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--gray-text);
+}
+
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .main-container {
+        padding-top: 10px;
+    }
+    
+    .card {
+        margin-bottom: 15px;
+    }
+    
+    .table-responsive {
+        font-size: 0.9rem;
+    }
+    
+    .btn {
+        width: 100%;
+        justify-content: center;
+        margin-bottom: 0.5rem;
+    }
+    
+    .btn-group .btn {
+        width: auto;
+    }
+    
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.75rem; }
+    h3 { font-size: 1.5rem; }
+    
+    .stats-number {
+        font-size: 2rem;
+    }
+    
+    .container {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
+
+@media (max-width: 576px) {
+    .card-body {
+        padding: 1rem;
+    }
+    
+    .editor-toolbar {
+        padding: 5px;
+    }
+    
+    .editor-toolbar button {
+        padding: 4px 8px;
+        font-size: 0.875rem;
+    }
+    
+    .nav-tabs .nav-link {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .navbar,
+    .btn,
+    .slide-navigation,
+    footer {
+        display: none !important;
+    }
+    
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #000 !important;
+    }
+    
+    .main-container {
+        padding-top: 0;
+    }
+    
+    a {
+        text-decoration: underline !important;
+        color: #000 !important;
+    }
+}
+
+/* Accessibility */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Focus Styles */
+button:focus,
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* High Contrast Mode Support */
+@media (prefers-contrast: high) {
+    :root {
+        --primary-color: #0000ff;
+        --secondary-color: #000000;
+        --success-color: #008000;
+        --warning-color: #ffa500;
+        --danger-color: #ff0000;
+    }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+    
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* Selection */
+::selection {
+    background-color: var(--primary-color);
+    color: var(--white);
+}
+
+::-moz-selection {
+    background-color: var(--primary-color);
+    color: var(--white);
+}
+
+/* Animation Classes */
+.fade-in {
+    animation: fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.slide-in-up {
+    animation: slideInUp 0.5s ease-out;
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Custom Components */
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: white;
+    background: var(--gradient-primary);
+}
+
+.course-card {
+    transition: all 0.3s ease;
+    border-left: 4px solid var(--primary-color);
+}
+
+.course-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+}
+
+.quiz-card {
+    border-left: 4px solid var(--warning-color);
+}
+
+/* Status Indicators */
+.status-active { border-left-color: var(--success-color); }
+.status-inactive { border-left-color: var(--gray-text); }
+.status-warning { border-left-color: var(--warning-color); }
+.status-error { border-left-color: var(--danger-color); }
+
+/* Background Utilities */
+.bg-gradient-primary {
+    background: var(--gradient-primary);
+}
+
+.bg-gradient-success {
+    background: var(--gradient-success);
+}
+
+.bg-gradient-warning {
+    background: var(--gradient-warning);
+}
+
+.bg-gradient-danger {
+    background: var(--gradient-danger);
+}
