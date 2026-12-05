@@ -1,0 +1,2186 @@
+Source: Вставленный текст(20261204-202249).txt
+Upload date: unknown
+Historical transcript; potentially sensitive configuration lines redacted.
+
+3. Обновленный класс Quiz.php
+php
+<?php
+// classes/Quiz.php
+class Quiz {
+    private $pdo;
+    
+    public function __construct($pdo) {
+        $this->pdo = $pdo;
+    }
+    
+    public function create($courseId, $title, $description, $createdBy) {
+        $sql = "INSERT INTO quizzes (course_id, title, description, created_by) VALUES (?, ?, ?, ?)";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$courseId, $title, $description, $createdBy]);
+        return $this->pdo->lastInsertId();
+    }
+    
+    public function update($quizId, $title, $description) {
+        $sql = "UPDATE quizzes SET title = ?, description = ? WHERE id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute([$title, $description, $quizId]);
+    }
+    
+    public function delete($quizId) {
+        // Сначала удаляем вопросы
+        $sql1 = "DELETE FROM questions WHERE quiz_id = ?";
+        $stmt1 = $this->pdo->prepare($sql1);
+        $stmt1->execute([$quizId]);
+        
+        // Затем удаляем тест
+        $sql2 = "DELETE FROM quizzes WHERE id = ?";
+        $stmt2 = $this->pdo->prepare($sql2);
+        return $stmt2->execute([$quizId]);
+    }
+    
+    public function getById($quizId) {
+        $sql = "SELECT q.*, c.title as course_title 
+                FROM quizzes q 
+                LEFT JOIN courses c ON q.course_id = c.id 
+                WHERE q.id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$quizId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+    
+    public function addQuestion($quizId, $questionText, $optionA, $optionB, $optionC, $optionD, $correctAnswer, $points = 1) {
+        $sql = "INSERT INTO questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_answer, points) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute([$quizId, $questionText, $optionA, $optionB, $optionC, $optionD, $correctAnswer, $points]);
+    }
+    
+    public function updateQuestion($questionId, $questionText, $optionA, $optionB, $optionC, $optionD, $correctAnswer, $points = 1) {
+        $sql = "UPDATE questions SET question_text = ?, option_a = ?, option_b = ?, option_c = ?, option_d = ?, correct_answer = ?, points = ? WHERE id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute([$questionText, $optionA, $optionB, $optionC, $optionD, $correctAnswer, $points, $questionId]);
+    }
+    
+    public function deleteQuestion($questionId) {
+        $sql = "DELETE FROM questions WHERE id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute([$questionId]);
+    }
+    
+    public function getByCourse($courseId) {
+        $sql = "SELECT * FROM quizzes WHERE course_id = ? ORDER BY created_at DESC";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$courseId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    public function getQuestions($quizId) {
+        $sql = "SELECT * FROM questions WHERE quiz_id = ? ORDER BY id";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$quizId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    public function getQuestionById($questionId) {
+        $sql = "SELECT * FROM questions WHERE id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$questionId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+    
+    public function recordAttempt($quizId, $studentId, $score) {
+        $sql = "INSERT INTO quiz_attempts (quiz_id, student_id, score) VALUES (?, ?, ?)";
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute([$quizId, $studentId, $score]);
+    }
+    
+    public function hasAttempted($quizId, $studentId) {
+        $sql = "SELECT id FROM quiz_attempts WHERE quiz_id = ? AND student_id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$quizId, $studentId]);
+        return $stmt->fetch() !== false;
+    }
+    
+    public function getCourseGrades($courseId, $sortBy = 'last_name') {
+        $allowedSort = ['last_name', 'first_name', 'total_points'];
+        $sortBy = in_array($sortBy, $allowedSort) ? $sortBy : 'last_name';
+        
+        $sql = "SELECT u.id, u.first_name, u.last_name, u.total_points,
+                       COALESCE(SUM(qa.score), 0) as quiz_points,
+                       COUNT(qa.id) as quizzes_taken
+                FROM users u 
+                INNER JOIN course_enrollments ce ON u.id = ce.student_id 
+                LEFT JOIN quizzes q ON ce.course_id = q.course_id
+                LEFT JOIN quiz_attempts qa ON q.id = qa.quiz_id AND qa.student_id = u.id
+                WHERE ce.course_id = ? 
+                GROUP BY u.id
+                ORDER BY $sortBy";
+        
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$courseId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    public function getUserQuizResults($userId) {
+        $sql = "SELECT qa.*, q.title as quiz_title, q.description as quiz_description, 
+                       c.title as course_title, c.id as course_id
+                FROM quiz_attempts qa
+                INNER JOIN quizzes q ON qa.quiz_id = q.id
+                INNER JOIN courses c ON q.course_id = c.id
+                WHERE qa.student_id = ?
+                ORDER BY qa.attempted_at DESC";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    public function getQuizResultsByCourse($userId, $courseId) {
+        $sql = "SELECT qa.*, q.title as quiz_title, q.description as quiz_description
+                FROM quiz_attempts qa
+                INNER JOIN quizzes q ON qa.quiz_id = q.id
+                WHERE qa.student_id = ? AND q.course_id = ?
+                ORDER BY qa.attempted_at DESC";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$userId, $courseId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+}
+?>
+4. Новый файл profile.php
+php
+<?php
+require_once 'config.php';
+
+if (!isLoggedIn()) {
+    redirect('login.php');
+}
+
+$quizModel = new Quiz($pdo);
+$courseModel = new Course($pdo);
+
+$userId = $_SESSION['user_id'];
+$userResults = $quizModel->getUserQuizResults($userId);
+
+// Группируем результаты по курсам
+$resultsByCourse = [];
+foreach ($userResults as $result) {
+    $courseId = $result['course_id'];
+    if (!isset($resultsByCourse[$courseId])) {
+        $resultsByCourse[$courseId] = [
+            'course_title' => $result['course_title'],
+            'quizzes' => []
+        ];
+    }
+    $resultsByCourse[$courseId]['quizzes'][] = $result;
+}
+?>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мой профиль - LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="index.php">LMS</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="index.php">Главная</a>
+                <?php if (isAdmin()): ?>
+                    <a class="nav-link" href="admin.php">Админка</a>
+                <?php endif; ?>
+                <a class="nav-link active" href="profile.php">Профиль</a>
+                <a class="nav-link" href="logout.php">Выйти</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h1>Мой профиль</h1>
+        <p class="lead">Здесь вы можете увидеть свои результаты по тестам</p>
+        
+        <?php if (empty($resultsByCourse)): ?>
+            <div class="alert alert-info">
+                Вы еще не прошли ни одного теста.
+            </div>
+        <?php else: ?>
+            <?php foreach ($resultsByCourse as $courseId => $courseData): ?>
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4><?= htmlspecialchars($courseData['course_title']) ?></h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Тест</th>
+                                    <th>Дата прохождения</th>
+                                    <th>Набранные баллы</th>
+                                    <th>Максимальный балл</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php 
+                                $courseTotalScore = 0;
+                                $courseMaxScore = 0;
+                                ?>
+                                <?php foreach ($courseData['quizzes'] as $quiz): ?>
+                                <?php
+                                // Получаем вопросы для расчета максимального балла
+                                $questions = $quizModel->getQuestions($quiz['quiz_id']);
+                                $maxScore = array_sum(array_column($questions, 'points'));
+                                
+                                $courseTotalScore += $quiz['score'];
+                                $courseMaxScore += $maxScore;
+                                ?>
+                                <tr>
+                                    <td>
+                                        <strong><?= htmlspecialchars($quiz['quiz_title']) ?></strong>
+                                        <?php if (!empty($quiz['quiz_description'])): ?>
+                                            <br><small class="text-muted"><?= strip_tags($quiz['quiz_description']) ?></small>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><?= date('d.m.Y H:i', strtotime($quiz['attempted_at'])) ?></td>
+                                    <td>
+                                        <span class="badge bg-<?= $quiz['score'] > 0 ? 'success' : 'danger' ?>">
+                                            <?= $quiz['score'] ?> баллов
+                                        </span>
+                                    </td>
+                                    <td><?= $maxScore ?> баллов</td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-info">
+                                    <td colspan="2"><strong>Итого по курсу:</strong></td>
+                                    <td><strong><?= $courseTotalScore ?> баллов</strong></td>
+                                    <td><strong><?= $courseMaxScore ?> баллов</strong></td>
+                                </tr>
+                                <?php if ($courseMaxScore > 0): ?>
+                                <tr class="table-info">
+                                    <td colspan="2"><strong>Процент выполнения:</strong></td>
+                                    <td colspan="2">
+                                        <strong>
+                                            <?= number_format(($courseTotalScore / $courseMaxScore) * 100, 1) ?>%
+                                        </strong>
+                                    </td>
+                                </tr>
+                                <?php endif; ?>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </div>
+</body>
+</html>
+5. Обновленный admin.php
+php
+<?php
+require_once 'config.php';
+
+if (!isLoggedIn() || !isAdmin()) {
+    redirect('index.php');
+}
+
+$userModel = new User($pdo);
+$courseModel = new Course($pdo);
+$quizModel = new Quiz($pdo);
+
+// Создание пользователя
+if (isset($_POST['create_user'])) {
+    $username = $_POST['username'];
+    $email = !empty($_POST['email']) ? $_POST['email'] : null;
+    $password = $_POST['password'];
+    $firstName = $_POST['first_name'];
+    $lastName = $_POST['last_name'];
+    $role = $_POST['role'];
+    
+    if ($userModel->create($username, $email, $password, $firstName, $lastName, $role)) {
+        $userMessage = "Пользователь успешно создан";
+    } else {
+        $userError = "Ошибка при создании пользователя";
+    }
+}
+
+// Обновление пользователя
+if (isset($_POST['update_user'])) {
+    $userId = $_POST['user_id'];
+    $username = $_POST['username'];
+    $email = !empty($_POST['email']) ? $_POST['email'] : null;
+    $firstName = $_POST['first_name'];
+    $lastName = $_POST['last_name'];
+    $password = !empty($_POST['password']) ? $_POST['password'] : null;
+    
+    if ($userModel->updateUser($userId, $username, $email, $firstName, $lastName, $password)) {
+        $updateMessage = "Пользователь успешно обновлен";
+    } else {
+        $updateError = "Ошибка при обновлении пользователя";
+    }
+}
+
+// Обновление курса
+if (isset($_POST['update_course'])) {
+    $courseId = $_POST['course_id'];
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    
+    if ($courseModel->update($courseId, $title, $description)) {
+        $courseUpdateMessage = "Курс успешно обновлен";
+    } else {
+        $courseUpdateError = "Ошибка при обновлении курса";
+    }
+}
+
+// Удаление курса
+if (isset($_GET['delete_course'])) {
+    $courseId = $_GET['delete_course'];
+    if ($courseModel->delete($courseId)) {
+        $courseDeleteMessage = "Курс успешно удален";
+    } else {
+        $courseDeleteError = "Ошибка при удалении курса";
+    }
+}
+
+// Создание курса
+if (isset($_POST['create_course'])) {
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    
+    if ($courseModel->create($title, $description, $_SESSION['user_id'])) {
+        $courseMessage = "Курс успешно создан";
+    } else {
+        $courseError = "Ошибка при создании курса";
+    }
+}
+
+// Обновление теста
+if (isset($_POST['update_quiz'])) {
+    $quizId = $_POST['quiz_id'];
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    
+    if ($quizModel->update($quizId, $title, $description)) {
+        $quizUpdateMessage = "Тест успешно обновлен";
+    } else {
+        $quizUpdateError = "Ошибка при обновлении теста";
+    }
+}
+
+// Удаление теста
+if (isset($_GET['delete_quiz'])) {
+    $quizId = $_GET['delete_quiz'];
+    if ($quizModel->delete($quizId)) {
+        $quizDeleteMessage = "Тест успешно удален";
+    } else {
+        $quizDeleteError = "Ошибка при удалении теста";
+    }
+}
+
+$users = $userModel->getAllUsers();
+$courses = $courseModel->getAll();
+?>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админка LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .user-table th {
+            background-color: #f8f9fa;
+        }
+        .edit-form {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .editor-toolbar {
+            background: #f8f9fa;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-bottom: none;
+        }
+        .editor-toolbar button {
+            margin: 2px;
+            padding: 5px 10px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="index.php">LMS</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="index.php">Главная</a>
+                <a class="nav-link" href="profile.php">Профиль</a>
+                <a class="nav-link" href="logout.php">Выйти</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h1>Панель администратора</h1>
+        
+        <!-- Сообщения -->
+        <?php if (isset($userMessage)): ?>
+            <div class="alert alert-success"><?= $userMessage ?></div>
+        <?php elseif (isset($userError)): ?>
+            <div class="alert alert-danger"><?= $userError ?></div>
+        <?php endif; ?>
+        
+        <?php if (isset($updateMessage)): ?>
+            <div class="alert alert-success"><?= $updateMessage ?></div>
+        <?php elseif (isset($updateError)): ?>
+            <div class="alert alert-danger"><?= $updateError ?></div>
+        <?php endif; ?>
+        
+        <?php if (isset($courseMessage)): ?>
+            <div class="alert alert-success"><?= $courseMessage ?></div>
+        <?php elseif (isset($courseError)): ?>
+            <div class="alert alert-danger"><?= $courseError ?></div>
+        <?php endif; ?>
+        
+        <?php if (isset($courseUpdateMessage)): ?>
+            <div class="alert alert-success"><?= $courseUpdateMessage ?></div>
+        <?php elseif (isset($courseUpdateError)): ?>
+            <div class="alert alert-danger"><?= $courseUpdateError ?></div>
+        <?php endif; ?>
+        
+        <?php if (isset($quizUpdateMessage)): ?>
+            <div class="alert alert-success"><?= $quizUpdateMessage ?></div>
+        <?php elseif (isset($quizUpdateError)): ?>
+            <div class="alert alert-danger"><?= $quizUpdateError ?></div>
+        <?php endif; ?>
+
+        <ul class="nav nav-tabs" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button" role="tab">Пользователи</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="courses-tab" data-bs-toggle="tab" data-bs-target="#courses" type="button" role="tab">Курсы</button>
+            </li>
+        </ul>
+
+        <div class="tab-content mt-3">
+            <!-- Вкладка пользователей -->
+            <div class="tab-pane fade show active" id="users" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5>Создать пользователя</h5>
+                            </div>
+                            <div class="card-body">
+                                <form method="post">
+                                    <div class="mb-2">
+                                        <input type="text" class="form-control" name="username" placeholder="Логин *" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <input type="email" class="form-control" name="email" placeholder="Email (необязательно)">
+                                    </div>
+                                    <div class="mb-2">
+                                        <input type="password" class="form-control" name="password" placeholder="Пароль *" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <input type="text" class="form-control" name="first_name" placeholder="Имя *" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <input type="text" class="form-control" name="last_name" placeholder="Фамилия *" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <select class="form-control" name="role" required>
+                                            <option value="student">Студент</option>
+                                            <option value="admin">Администратор</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" name="create_user" class="btn btn-primary">Создать</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Список всех пользователей -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Все пользователи</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped user-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Логин</th>
+                                        <th>Пароль</th>
+                                        <th>Имя</th>
+                                        <th>Фамилия</th>
+                                        <th>Email</th>
+                                        <th>Роль</th>
+                                        <th>Баллы</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($users as $user): ?>
+                                    <tr>
+                                        <td><?= $user['id'] ?></td>
+                                        <td>
+                                            <strong><?= htmlspecialchars($user['username']) ?></strong>
+                                        </td>
+                                        <td>
+                                            <span class="text-muted">••••••</span>
+                                            <small class="d-block text-muted">(скрыт)</small>
+                                        </td>
+                                        <td><?= htmlspecialchars($user['first_name']) ?></td>
+                                        <td><?= htmlspecialchars($user['last_name']) ?></td>
+                                        <td><?= $user['email'] ? htmlspecialchars($user['email']) : '<span class="text-muted">не указан</span>' ?></td>
+                                        <td>
+                                            <span class="badge <?= $user['role'] === 'admin' ? 'bg-danger' : 'bg-primary' ?>">
+                                                <?= $user['role'] === 'admin' ? 'Админ' : 'Студент' ?>
+                                            </span>
+                                        </td>
+                                        <td><?= $user['total_points'] ?></td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-warning" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#editUserModal" 
+                                                    data-userid="<?= $user['id'] ?>"
+                                                    data-username="<?= htmlspecialchars($user['username']) ?>"
+                                                    data-email="<?= htmlspecialchars($user['email'] ?? '') ?>"
+                                                    data-firstname="<?= htmlspecialchars($user['first_name']) ?>"
+                                                    data-lastname="<?= htmlspecialchars($user['last_name']) ?>"
+                                                    data-role="<?= $user['role'] ?>">
+                                                Изменить
+                                            </button>
+                                            <?php if ($user['id'] != $_SESSION['user_id']): ?>
+                                                <a href="?delete_user=<?= $user['id'] ?>" 
+                                                   class="btn btn-sm btn-danger" 
+                                                   onclick="return confirm('Вы уверены, что хотите удалить этого пользователя?')">
+                                                    Удалить
+                                                </a>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Вкладка курсов -->
+            <div class="tab-pane fade" id="courses" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5>Создать курс</h5>
+                            </div>
+                            <div class="card-body">
+                                <form method="post">
+                                    <div class="mb-2">
+                                        <input type="text" class="form-control" name="title" placeholder="Название курса" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <textarea class="form-control" name="description" placeholder="Описание курса" required></textarea>
+                                    </div>
+                                    <button type="submit" name="create_course" class="btn btn-primary">Создать</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Список курсов -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Все курсы</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Название</th>
+                                        <th>Описание</th>
+                                        <th>Создатель</th>
+                                        <th>Дата создания</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($courses as $course): ?>
+                                    <tr>
+                                        <td><?= $course['id'] ?></td>
+                                        <td>
+                                            <strong><?= htmlspecialchars($course['title']) ?></strong>
+                                        </td>
+                                        <td><?= htmlspecialchars($course['description']) ?></td>
+                                        <td><?= htmlspecialchars($course['first_name'] . ' ' . $course['last_name']) ?></td>
+                                        <td><?= date('d.m.Y H:i', strtotime($course['created_at'])) ?></td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-warning" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#editCourseModal" 
+                                                    data-courseid="<?= $course['id'] ?>"
+                                                    data-title="<?= htmlspecialchars($course['title']) ?>"
+                                                    data-description="<?= htmlspecialchars($course['description']) ?>">
+                                                Изменить
+                                            </button>
+                                            <a href="?delete_course=<?= $course['id'] ?>" 
+                                               class="btn btn-sm btn-danger" 
+                                               onclick="return confirm('Вы уверены, что хотите удалить этот курс?')">
+                                                Удалить
+                                            </a>
+                                            <a href="course.php?id=<?= $course['id'] ?>" class="btn btn-sm btn-info">
+                                                Тесты
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования пользователя -->
+    <div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editUserModalLabel">Редактировать пользователя</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="post" id="editUserForm">
+                    <div class="modal-body">
+                        <input type="hidden" name="user_id" id="edit_user_id">
+                        
+                        <div class="mb-3">
+                            <label for="edit_username" class="form-label">Логин *</label>
+                            <input type="text" class="form-control" id="edit_username" name="username" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="edit_email" name="email" placeholder="Необязательно">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_first_name" class="form-label">Имя *</label>
+                            <input type="text" class="form-control" id="edit_first_name" name="first_name" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_last_name" class="form-label">Фамилия *</label>
+                            <input type="text" class="form-control" id="edit_last_name" name="last_name" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_password" class="form-label">Новый пароль</label>
+                            <input type="password" class="form-control" id="edit_password" name="password" placeholder="Оставьте пустым, если не нужно менять">
+                            <div class="form-text">Введите новый пароль только если хотите его изменить</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Роль</label>
+                            <div>
+                                <span class="badge bg-secondary" id="display_role"></span>
+                            </div>
+                            <div class="form-text">Роль нельзя изменить через это окно</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <button type="submit" name="update_user" class="btn btn-primary">Сохранить изменения</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования курса -->
+    <div class="modal fade" id="editCourseModal" tabindex="-1" aria-labelledby="editCourseModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editCourseModalLabel">Редактировать курс</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="post" id="editCourseForm">
+                    <div class="modal-body">
+                        <input type="hidden" name="course_id" id="edit_course_id">
+                        
+                        <div class="mb-3">
+                            <label for="edit_course_title" class="form-label">Название курса *</label>
+                            <input type="text" class="form-control" id="edit_course_title" name="title" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_course_description" class="form-label">Описание курса *</label>
+                            <textarea class="form-control" id="edit_course_description" name="description" rows="4" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <button type="submit" name="update_course" class="btn btn-primary">Сохранить изменения</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    // Инициализация модального окна редактирования пользователя
+    const editUserModal = document.getElementById('editUserModal');
+    if (editUserModal) {
+        editUserModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            
+            const userId = button.getAttribute('data-userid');
+            const username = button.getAttribute('data-username');
+            const email = button.getAttribute('data-email');
+            const firstName = button.getAttribute('data-firstname');
+            const lastName = button.getAttribute('data-l
+На странице http://test.iksik.ru/admin.php в разделе Курсы при нажатии Изменить не показывается текущее название курса и не изменяется название курса при вводе нового названия
+Исправлю проблему с редактированием курсов. Вот обновленные файлы:
+
+1. Обновленный admin.php (исправленная часть)
+php
+<?php
+require_once 'config.php';
+
+if (!isLoggedIn() || !isAdmin()) {
+    redirect('index.php');
+}
+
+$userModel = new User($pdo);
+$courseModel = new Course($pdo);
+$quizModel = new Quiz($pdo);
+
+// Создание пользователя
+if (isset($_POST['create_user'])) {
+    $username = $_POST['username'];
+    $email = !empty($_POST['email']) ? $_POST['email'] : null;
+    $password = $_POST['password'];
+    $firstName = $_POST['first_name'];
+    $lastName = $_POST['last_name'];
+    $role = $_POST['role'];
+    
+    if ($userModel->create($username, $email, $password, $firstName, $lastName, $role)) {
+        $userMessage = "Пользователь успешно создан";
+    } else {
+        $userError = "Ошибка при создании пользователя";
+    }
+}
+
+// Обновление пользователя
+if (isset($_POST['update_user'])) {
+    $userId = $_POST['user_id'];
+    $username = $_POST['username'];
+    $email = !empty($_POST['email']) ? $_POST['email'] : null;
+    $firstName = $_POST['first_name'];
+    $lastName = $_POST['last_name'];
+    $password = !empty($_POST['password']) ? $_POST['password'] : null;
+    
+    if ($userModel->updateUser($userId, $username, $email, $firstName, $lastName, $password)) {
+        $updateMessage = "Пользователь успешно обновлен";
+    } else {
+        $updateError = "Ошибка при обновлении пользователя";
+    }
+}
+
+// Обновление курса
+if (isset($_POST['update_course'])) {
+    $courseId = $_POST['course_id'];
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    
+    if ($courseModel->update($courseId, $title, $description)) {
+        $courseUpdateMessage = "Курс успешно обновлен";
+    } else {
+        $courseUpdateError = "Ошибка при обновлении курса";
+    }
+}
+
+// Удаление курса
+if (isset($_GET['delete_course'])) {
+    $courseId = $_GET['delete_course'];
+    if ($courseModel->delete($courseId)) {
+        $courseDeleteMessage = "Курс успешно удален";
+    } else {
+        $courseDeleteError = "Ошибка при удалении курса";
+    }
+}
+
+// Создание курса
+if (isset($_POST['create_course'])) {
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    
+    if ($courseModel->create($title, $description, $_SESSION['user_id'])) {
+        $courseMessage = "Курс успешно создан";
+    } else {
+        $courseError = "Ошибка при создании курса";
+    }
+}
+
+$users = $userModel->getAllUsers();
+$courses = $courseModel->getAll();
+?>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админка LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .user-table th {
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="index.php">LMS</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="index.php">Главная</a>
+                <a class="nav-link" href="profile.php">Профиль</a>
+                <a class="nav-link" href="logout.php">Выйти</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h1>Панель администратора</h1>
+        
+        <!-- Сообщения -->
+        <?php if (isset($userMessage)): ?>
+            <div class="alert alert-success"><?= $userMessage ?></div>
+        <?php elseif (isset($userError)): ?>
+            <div class="alert alert-danger"><?= $userError ?></div>
+        <?php endif; ?>
+        
+        <?php if (isset($updateMessage)): ?>
+            <div class="alert alert-success"><?= $updateMessage ?></div>
+        <?php elseif (isset($updateError)): ?>
+            <div class="alert alert-danger"><?= $updateError ?></div>
+        <?php endif; ?>
+        
+        <?php if (isset($courseMessage)): ?>
+            <div class="alert alert-success"><?= $courseMessage ?></div>
+        <?php elseif (isset($courseError)): ?>
+            <div class="alert alert-danger"><?= $courseError ?></div>
+        <?php endif; ?>
+        
+        <?php if (isset($courseUpdateMessage)): ?>
+            <div class="alert alert-success"><?= $courseUpdateMessage ?></div>
+        <?php elseif (isset($courseUpdateError)): ?>
+            <div class="alert alert-danger"><?= $courseUpdateError ?></div>
+        <?php endif; ?>
+
+        <ul class="nav nav-tabs" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button" role="tab">Пользователи</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="courses-tab" data-bs-toggle="tab" data-bs-target="#courses" type="button" role="tab">Курсы</button>
+            </li>
+        </ul>
+
+        <div class="tab-content mt-3">
+            <!-- Вкладка пользователей -->
+            <div class="tab-pane fade show active" id="users" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5>Создать пользователя</h5>
+                            </div>
+                            <div class="card-body">
+                                <form method="post">
+                                    <div class="mb-2">
+                                        <input type="text" class="form-control" name="username" placeholder="Логин *" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <input type="email" class="form-control" name="email" placeholder="Email (необязательно)">
+                                    </div>
+                                    <div class="mb-2">
+                                        <input type="password" class="form-control" name="password" placeholder="Пароль *" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <input type="text" class="form-control" name="first_name" placeholder="Имя *" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <input type="text" class="form-control" name="last_name" placeholder="Фамилия *" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <select class="form-control" name="role" required>
+                                            <option value="student">Студент</option>
+                                            <option value="admin">Администратор</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" name="create_user" class="btn btn-primary">Создать</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Список всех пользователей -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Все пользователи</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped user-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Логин</th>
+                                        <th>Пароль</th>
+                                        <th>Имя</th>
+                                        <th>Фамилия</th>
+                                        <th>Email</th>
+                                        <th>Роль</th>
+                                        <th>Баллы</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($users as $user): ?>
+                                    <tr>
+                                        <td><?= $user['id'] ?></td>
+                                        <td>
+                                            <strong><?= htmlspecialchars($user['username']) ?></strong>
+                                        </td>
+                                        <td>
+                                            <span class="text-muted">••••••</span>
+                                            <small class="d-block text-muted">(скрыт)</small>
+                                        </td>
+                                        <td><?= htmlspecialchars($user['first_name']) ?></td>
+                                        <td><?= htmlspecialchars($user['last_name']) ?></td>
+                                        <td><?= $user['email'] ? htmlspecialchars($user['email']) : '<span class="text-muted">не указан</span>' ?></td>
+                                        <td>
+                                            <span class="badge <?= $user['role'] === 'admin' ? 'bg-danger' : 'bg-primary' ?>">
+                                                <?= $user['role'] === 'admin' ? 'Админ' : 'Студент' ?>
+                                            </span>
+                                        </td>
+                                        <td><?= $user['total_points'] ?></td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-warning" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#editUserModal" 
+                                                    data-userid="<?= $user['id'] ?>"
+                                                    data-username="<?= htmlspecialchars($user['username']) ?>"
+                                                    data-email="<?= htmlspecialchars($user['email'] ?? '') ?>"
+                                                    data-firstname="<?= htmlspecialchars($user['first_name']) ?>"
+                                                    data-lastname="<?= htmlspecialchars($user['last_name']) ?>"
+                                                    data-role="<?= $user['role'] ?>">
+                                                Изменить
+                                            </button>
+                                            <?php if ($user['id'] != $_SESSION['user_id']): ?>
+                                                <a href="?delete_user=<?= $user['id'] ?>" 
+                                                   class="btn btn-sm btn-danger" 
+                                                   onclick="return confirm('Вы уверены, что хотите удалить этого пользователя?')">
+                                                    Удалить
+                                                </a>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Вкладка курсов -->
+            <div class="tab-pane fade" id="courses" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5>Создать курс</h5>
+                            </div>
+                            <div class="card-body">
+                                <form method="post">
+                                    <div class="mb-2">
+                                        <input type="text" class="form-control" name="title" placeholder="Название курса" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <textarea class="form-control" name="description" placeholder="Описание курса" required></textarea>
+                                    </div>
+                                    <button type="submit" name="create_course" class="btn btn-primary">Создать</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Список курсов -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Все курсы</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Название</th>
+                                        <th>Описание</th>
+                                        <th>Создатель</th>
+                                        <th>Дата создания</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($courses as $course): ?>
+                                    <tr>
+                                        <td><?= $course['id'] ?></td>
+                                        <td>
+                                            <strong><?= htmlspecialchars($course['title']) ?></strong>
+                                        </td>
+                                        <td><?= htmlspecialchars($course['description']) ?></td>
+                                        <td><?= htmlspecialchars($course['first_name'] . ' ' . $course['last_name']) ?></td>
+                                        <td><?= date('d.m.Y H:i', strtotime($course['created_at'])) ?></td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-warning" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#editCourseModal" 
+                                                    data-courseid="<?= $course['id'] ?>"
+                                                    data-title="<?= htmlspecialchars($course['title']) ?>"
+                                                    data-description="<?= htmlspecialchars($course['description']) ?>">
+                                                Изменить
+                                            </button>
+                                            <a href="?delete_course=<?= $course['id'] ?>" 
+                                               class="btn btn-sm btn-danger" 
+                                               onclick="return confirm('Вы уверены, что хотите удалить этот курс?')">
+                                                Удалить
+                                            </a>
+                                            <a href="course.php?id=<?= $course['id'] ?>" class="btn btn-sm btn-info">
+                                                Тесты
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования пользователя -->
+    <div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editUserModalLabel">Редактировать пользователя</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="post" id="editUserForm">
+                    <div class="modal-body">
+                        <input type="hidden" name="user_id" id="edit_user_id">
+                        
+                        <div class="mb-3">
+                            <label for="edit_username" class="form-label">Логин *</label>
+                            <input type="text" class="form-control" id="edit_username" name="username" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="edit_email" name="email" placeholder="Необязательно">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_first_name" class="form-label">Имя *</label>
+                            <input type="text" class="form-control" id="edit_first_name" name="first_name" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_last_name" class="form-label">Фамилия *</label>
+                            <input type="text" class="form-control" id="edit_last_name" name="last_name" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_password" class="form-label">Новый пароль</label>
+                            <input type="password" class="form-control" id="edit_password" name="password" placeholder="Оставьте пустым, если не нужно менять">
+                            <div class="form-text">Введите новый пароль только если хотите его изменить</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Роль</label>
+                            <div>
+                                <span class="badge bg-secondary" id="display_role"></span>
+                            </div>
+                            <div class="form-text">Роль нельзя изменить через это окно</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <button type="submit" name="update_user" class="btn btn-primary">Сохранить изменения</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования курса -->
+    <div class="modal fade" id="editCourseModal" tabindex="-1" aria-labelledby="editCourseModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editCourseModalLabel">Редактировать курс</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="post" id="editCourseForm">
+                    <div class="modal-body">
+                        <input type="hidden" name="course_id" id="edit_course_id">
+                        
+                        <div class="mb-3">
+                            <label for="edit_course_title" class="form-label">Название курса *</label>
+                            <input type="text" class="form-control" id="edit_course_title" name="title" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="edit_course_description" class="form-label">Описание курса *</label>
+                            <textarea class="form-control" id="edit_course_description" name="description" rows="4" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <button type="submit" name="update_course" class="btn btn-primary">Сохранить изменения</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    // Инициализация модального окна редактирования пользователя
+    const editUserModal = document.getElementById('editUserModal');
+    if (editUserModal) {
+        editUserModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            
+            const userId = button.getAttribute('data-userid');
+            const username = button.getAttribute('data-username');
+            const email = button.getAttribute('data-email');
+            const firstName = button.getAttribute('data-firstname');
+            const lastName = button.getAttribute('data-lastname');
+            const role = button.getAttribute('data-role');
+            
+            const modal = this;
+            modal.querySelector('#edit_user_id').value = userId;
+            modal.querySelector('#edit_username').value = username;
+            modal.querySelector('#edit_email').value = email;
+            modal.querySelector('#edit_first_name').value = firstName;
+            modal.querySelector('#edit_last_name').value = lastName;
+            modal.querySelector('#display_role').textContent = role === 'admin' ? 'Администратор' : 'Студент';
+        });
+    }
+
+    // Инициализация модального окна редактирования курса
+    const editCourseModal = document.getElementById('editCourseModal');
+    if (editCourseModal) {
+        editCourseModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            
+            const courseId = button.getAttribute('data-courseid');
+            const title = button.getAttribute('data-title');
+            const description = button.getAttribute('data-description');
+            
+            console.log('Course data:', {courseId, title, description}); // Для отладки
+            
+            const modal = this;
+            modal.querySelector('#edit_course_id').value = courseId;
+            modal.querySelector('#edit_course_title').value = title;
+            modal.querySelector('#edit_course_description').value = description;
+        });
+    }
+    
+    // Подтверждение удаления
+    function confirmDelete(username) {
+        return confirm('Вы уверены, что хотите удалить пользователя ' + username + '?');
+    }
+    </script>
+</body>
+</html>
+2. Обновленный класс Course.php (убедимся, что метод update работает)
+php
+<?php
+// classes/Course.php
+class Course {
+    private $pdo;
+    
+    public function __construct($pdo) {
+        $this->pdo = $pdo;
+    }
+    
+    public function create($title, $description, $createdBy) {
+        $sql = "INSERT INTO courses (title, description, created_by) VALUES (?, ?, ?)";
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute([$title, $description, $createdBy]);
+    }
+    
+    public function update($courseId, $title, $description) {
+        $sql = "UPDATE courses SET title = ?, description = ? WHERE id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        $result = $stmt->execute([$title, $description, $courseId]);
+        
+        // Для отладки
+        if (!$result) {
+            error_log("Ошибка обновления курса: " . implode(", ", $stmt->errorInfo()));
+        }
+        
+        return $result;
+    }
+    
+    public function delete($courseId) {
+        $sql = "DELETE FROM courses WHERE id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute([$courseId]);
+    }
+    
+    public function getById($courseId) {
+        $sql = "SELECT c.*, u.first_name, u.last_name 
+                FROM courses c 
+                LEFT JOIN users u ON c.created_by = u.id 
+                WHERE c.id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$courseId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+    
+    public function getAll() {
+        $sql = "SELECT c.*, u.first_name, u.last_name 
+                FROM courses c 
+                LEFT JOIN users u ON c.created_by = u.id 
+                ORDER BY c.created_at DESC";
+        $stmt = $this->pdo->query($sql);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    public function enrollStudent($courseId, $studentId) {
+        $sql = "INSERT INTO course_enrollments (course_id, student_id) VALUES (?, ?)";
+        $stmt = $this->pdo->prepare($sql);
+        try {
+            return $stmt->execute([$courseId, $studentId]);
+        } catch(PDOException $e) {
+            return false; // Уже записан
+        }
+    }
+    
+    public function getStudents($courseId) {
+        $sql = "SELECT u.id, u.first_name, u.last_name, u.total_points 
+                FROM users u 
+                INNER JOIN course_enrollments ce ON u.id = ce.student_id 
+                WHERE ce.course_id = ? 
+                ORDER BY u.last_name, u.first_name";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$courseId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+}
+?>
+3. Добавим отладочную информацию в admin.php
+Чтобы понять, что происходит, добавим временную отладочную информацию:
+
+php
+// В начале admin.php после подключения config.php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+// После обработки формы обновления курса добавим отладку
+if (isset($_POST['update_course'])) {
+    $courseId = $_POST['course_id'];
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    
+    error_log("Обновление курса: ID=$courseId, Title=$title"); // Отладочное сообщение
+    
+    if ($courseModel->update($courseId, $title, $description)) {
+        $courseUpdateMessage = "Курс успешно обновлен";
+        // Перенаправляем чтобы избежать повторной отправки формы
+        header("Location: admin.php?tab=courses&message=updated");
+        exit;
+    } else {
+        $courseUpdateError = "Ошибка при обновлении курса";
+        error_log("Ошибка обновления курса: " . implode(", ", $pdo->errorInfo()));
+    }
+}
+4. Альтернативное решение - отдельная страница для редактирования курса
+Если модальное окно продолжает работать некорректно, создадим отдельную страницу:
+
+edit_course.php
+
+php
+<?php
+require_once 'config.php';
+
+if (!isLoggedIn() || !isAdmin()) {
+    redirect('index.php');
+}
+
+$courseModel = new Course($pdo);
+
+$courseId = $_GET['id'] ?? 0;
+$course = $courseModel->getById($courseId);
+
+if (!$course) {
+    die("Курс не найден");
+}
+
+if ($_POST) {
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    
+    if ($courseModel->update($courseId, $title, $description)) {
+        header("Location: admin.php?tab=courses&message=updated");
+        exit;
+    } else {
+        $error = "Ошибка при обновлении курса";
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактировать курс - LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="index.php">LMS</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="admin.php">Админка</a>
+                <a class="nav-link" href="logout.php">Выйти</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h1>Редактировать курс</h1>
+        
+        <?php if (isset($error)): ?>
+            <div class="alert alert-danger"><?= $error ?></div>
+        <?php endif; ?>
+        
+        <form method="post">
+            <div class="mb-3">
+                <label for="title" class="form-label">Название курса</label>
+                <input type="text" class="form-control" id="title" name="title" value="<?= htmlspecialchars($course['title']) ?>" required>
+            </div>
+            <div class="mb-3">
+                <label for="description" class="form-label">Описание курса</label>
+                <textarea class="form-control" id="description" name="description" rows="4" required><?= htmlspecialchars($course['description']) ?></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+            <a href="admin.php?tab=courses" class="btn btn-secondary">Отмена</a>
+        </form>
+    </div>
+</body>
+</html>
+И в admin.php заменим кнопку "Изменить" на ссылку:
+
+php
+<a href="edit_course.php?id=<?= $course['id'] ?>" class="btn btn-sm btn-warning">Изменить</a>
+Основные проблемы и решения:
+Проблема: Данные не подставляются в модальное окно
+Решение: Убедитесь, что атрибуты data-* правильно передаются в кнопке
+
+Проблема: Форма не отправляет данные
+Решение: Проверьте name атрибуты полей формы и имя кнопки submit
+
+Проблема: Обновление не работает
+Решение: Добавьте отладочные сообщения и проверьте SQL запрос
+
+Попробуйте сначала вариант с отдельной страницей редактирования - он более надежный. Если модальные окна важны, нужно тщательно проверить JavaScript код и передачу данных.
+
+При входе в курс по ссылке, например http://test.iksik.ru/course.php?id=2 при создании теста в поле Описание нет визуального редактора, о котором я просил выше
+Добавлю визуальный редактор для поля описания теста. Вот обновленные файлы:
+
+1. Обновленный course.php (добавляем визуальный редактор)
+php
+<?php
+require_once 'config.php';
+
+if (!isLoggedIn()) {
+    redirect('login.php');
+}
+
+$courseId = $_GET['id'] ?? 0;
+$quizModel = new Quiz($pdo);
+$courseModel = new Course($pdo);
+
+// Запись студента на курс
+if (isset($_POST['enroll']) && !isAdmin()) {
+    $courseModel->enrollStudent($courseId, $_SESSION['user_id']);
+}
+
+// Создание теста (только для админа)
+if (isset($_POST['create_quiz']) && isAdmin()) {
+    $quizId = $quizModel->create($courseId, $_POST['title'], $_POST['description'], $_SESSION['user_id']);
+    
+    // Добавление вопросов
+    $questions = $_POST['questions'];
+    foreach ($questions as $question) {
+        if (!empty($question['text'])) {
+            $quizModel->addQuestion(
+                $quizId,
+                $question['text'],
+                $question['a'],
+                $question['b'],
+                $question['c'] ?? '',
+                $question['d'] ?? '',
+                $question['correct'],
+                $question['points'] ?? 1
+            );
+        }
+    }
+    $quizMessage = "Тест успешно создан";
+}
+
+$quizzes = $quizModel->getByCourse($courseId);
+$students = $courseModel->getStudents($courseId);
+$isEnrolled = in_array($_SESSION['user_id'], array_column($students, 'id'));
+?>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Курс - LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.tiny.cloud/1/no-api-key/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+    <style>
+        .editor-toolbar {
+            background: #f8f9fa;
+            padding: 8px;
+            border: 1px solid #dee2e6;
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+        }
+        .editor-toolbar button {
+            margin: 2px;
+            padding: 5px 10px;
+            border: 1px solid #ccc;
+            background: white;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .editor-toolbar button:hover {
+            background: #e9ecef;
+        }
+        .editor-content {
+            border: 1px solid #dee2e6;
+            border-radius: 0 0 5px 5px;
+            min-height: 200px;
+            padding: 15px;
+        }
+        .question {
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="index.php">LMS</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="index.php">Главная</a>
+                <?php if (isAdmin()): ?>
+                    <a class="nav-link" href="admin.php">Админка</a>
+                <?php endif; ?>
+                <a class="nav-link" href="profile.php">Профиль</a>
+                <a class="nav-link" href="logout.php">Выйти</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <?php if (!$isEnrolled && !isAdmin()): ?>
+            <div class="alert alert-info">
+                <form method="post" class="d-inline">
+                    <p>Вы не записаны на этот курс.</p>
+                    <button type="submit" name="enroll" class="btn btn-primary">Записаться на курс</button>
+                </form>
+            </div>
+        <?php endif; ?>
+
+        <?php if (isAdmin()): ?>
+            <!-- Создание теста -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Создать тест</h5>
+                </div>
+                <div class="card-body">
+                    <?php if (isset($quizMessage)): ?>
+                        <div class="alert alert-success"><?= $quizMessage ?></div>
+                    <?php endif; ?>
+                    
+                    <form method="post" id="quizForm">
+                        <div class="mb-3">
+                            <label for="quiz_title" class="form-label">Название теста *</label>
+                            <input type="text" class="form-control" id="quiz_title" name="title" placeholder="Введите название теста" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="quiz_description" class="form-label">Описание теста</label>
+                            <div class="editor-toolbar" id="toolbar">
+                                <button type="button" onclick="formatText('bold')" title="Жирный">
+                                    <strong>B</strong>
+                                </button>
+                                <button type="button" onclick="formatText('italic')" title="Курсив">
+                                    <em>I</em>
+                                </button>
+                                <button type="button" onclick="formatText('underline')" title="Подчеркнутый">
+                                    <u>U</u>
+                                </button>
+                                <button type="button" onclick="formatText('insertUnorderedList')" title="Маркированный список">
+                                    • List
+                                </button>
+                                <button type="button" onclick="formatText('insertOrderedList')" title="Нумерованный список">
+                                    1. List
+                                </button>
+                                <button type="button" onclick="formatText('justifyLeft')" title="Выравнивание по левому краю">
+                                    ←
+                                </button>
+                                <button type="button" onclick="formatText('justifyCenter')" title="Выравнивание по центру">
+                                    ↔
+                                </button>
+                                <button type="button" onclick="formatText('justifyRight')" title="Выравнивание по правому краю">
+                                    →
+                                </button>
+                            </div>
+                            <div 
+                                class="form-control editor-content" 
+                                id="quiz_description" 
+                                contenteditable="true"
+                                oninput="updateHiddenInput()"
+                                style="min-height: 150px;"
+                            ></div>
+                            <textarea name="description" id="hidden_description" style="display:none;"></textarea>
+                            <div class="form-text">Используйте панель инструментов для форматирования текста</div>
+                        </div>
+                        
+                        <div id="questions">
+                            <div class="question mb-3">
+                                <h6>Вопрос 1 *</h6>
+                                <div class="mb-2">
+                                    <textarea class="form-control" name="questions[0][text]" placeholder="Текст вопроса" required></textarea>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control mb-2" name="questions[0][a]" placeholder="Вариант A *" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control mb-2" name="questions[0][b]" placeholder="Вариант B *" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control mb-2" name="questions[0][c]" placeholder="Вариант C">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control mb-2" name="questions[0][d]" placeholder="Вариант D">
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Правильный ответ *</label>
+                                        <select class="form-control" name="questions[0][correct]" required>
+                                            <option value="a">A</option>
+                                            <option value="b">B</option>
+                                            <option value="c">C</option>
+                                            <option value="d">D</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Баллы за вопрос</label>
+                                        <input type="number" class="form-control" name="questions[0][points]" value="1" min="1">
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-danger mt-2" onclick="removeQuestion(this)">Удалить вопрос</button>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <button type="button" class="btn btn-secondary" onclick="addQuestion()">+ Добавить вопрос</button>
+                        </div>
+                        
+                        <button type="submit" name="create_quiz" class="btn btn-primary">Создать тест</button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Табель оценок -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Табель оценок</h5>
+                </div>
+                <div class="card-body">
+                    <?php
+                    $sortBy = $_GET['sort'] ?? 'last_name';
+                    $grades = $quizModel->getCourseGrades($courseId, $sortBy);
+                    ?>
+                    
+                    <div class="mb-3">
+                        <strong>Сортировать по:</strong>
+                        <a href="?id=<?= $courseId ?>&sort=last_name" class="btn btn-sm btn-outline-primary">Фамилии</a>
+                        <a href="?id=<?= $courseId ?>&sort=total_points" class="btn btn-sm btn-outline-primary">Общим баллам</a>
+                    </div>
+                    
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Студент</th>
+                                <th>Баллы за тесты</th>
+                                <th>Пройдено тестов</th>
+                                <th>Общие баллы</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($grades as $grade): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($grade['first_name'] . ' ' . $grade['last_name']) ?></td>
+                                <td><?= $grade['quiz_points'] ?></td>
+                                <td><?= $grade['quizzes_taken'] ?></td>
+                                <td><?= $grade['total_points'] ?></td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <!-- Список тестов -->
+        <div class="card">
+            <div class="card-header">
+                <h5>Тесты курса</h5>
+            </div>
+            <div class="card-body">
+                <?php if (empty($quizzes)): ?>
+                    <p>Тесты пока не созданы.</p>
+                <?php else: ?>
+                    <div class="list-group">
+                        <?php foreach ($quizzes as $quiz): 
+                            $hasAttempted = $quizModel->hasAttempted($quiz['id'], $_SESSION['user_id']);
+                        ?>
+                        <div class="list-group-item">
+                            <h6><?= htmlspecialchars($quiz['title']) ?></h6>
+                            <?php if (!empty($quiz['description'])): ?>
+                                <div class="quiz-description mb-2">
+                                    <?= $quiz['description'] ?>
+                                </div>
+                            <?php endif; ?>
+                            <?php if ($isEnrolled || isAdmin()): ?>
+                                <?php if ($hasAttempted): ?>
+                                    <span class="badge bg-secondary">Пройден</span>
+                                <?php else: ?>
+                                    <a href="quiz.php?id=<?= $quiz['id'] ?>" class="btn btn-sm btn-primary">Пройти тест</a>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <?php if (isAdmin()): ?>
+                                <a href="edit_quiz.php?id=<?= $quiz['id'] ?>" class="btn btn-sm btn-warning">Редактировать</a>
+                            <?php endif; ?>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    let questionCount = 1;
+    
+    function addQuestion() {
+        const questionsDiv = document.getElementById('questions');
+        const newQuestion = document.createElement('div');
+        newQuestion.className = 'question mb-3';
+        newQuestion.innerHTML = `
+            <h6>Вопрос ${questionCount + 1} *</h6>
+            <div class="mb-2">
+                <textarea class="form-control" name="questions[${questionCount}][text]" placeholder="Текст вопроса" required></textarea>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <input type="text" class="form-control mb-2" name="questions[${questionCount}][a]" placeholder="Вариант A *" required>
+                </div>
+                <div class="col-md-6">
+                    <input type="text" class="form-control mb-2" name="questions[${questionCount}][b]" placeholder="Вариант B *" required>
+                </div>
+                <div class="col-md-6">
+                    <input type="text" class="form-control mb-2" name="questions[${questionCount}][c]" placeholder="Вариант C">
+                </div>
+                <div class="col-md-6">
+                    <input type="text" class="form-control mb-2" name="questions[${questionCount}][d]" placeholder="Вариант D">
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-md-6">
+                    <label class="form-label">Правильный ответ *</label>
+                    <select class="form-control" name="questions[${questionCount}][correct]" required>
+                        <option value="a">A</option>
+                        <option value="b">B</option>
+                        <option value="c">C</option>
+                        <option value="d">D</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Баллы за вопрос</label>
+                    <input type="number" class="form-control" name="questions[${questionCount}][points]" value="1" min="1">
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-danger mt-2" onclick="removeQuestion(this)">Удалить вопрос</button>
+        `;
+        questionsDiv.appendChild(newQuestion);
+        questionCount++;
+    }
+    
+    function removeQuestion(button) {
+        if (document.querySelectorAll('.question').length > 1) {
+            button.closest('.question').remove();
+            // Пересчитываем номера вопросов
+            const questions = document.querySelectorAll('.question');
+            questions.forEach((question, index) => {
+                question.querySelector('h6').textContent = `Вопрос ${index + 1} *`;
+            });
+            questionCount = questions.length;
+        } else {
+            alert('Должен остаться хотя бы один вопрос');
+        }
+    }
+    
+    // Функции для визуального редактора
+    function formatText(command) {
+        document.getElementById('quiz_description').focus();
+        document.execCommand(command, false, null);
+        updateHiddenInput();
+    }
+    
+    function updateHiddenInput() {
+        const content = document.getElementById('quiz_description').innerHTML;
+        document.getElementById('hidden_description').value = content;
+    }
+    
+    // Инициализация редактора
+    document.addEventListener('DOMContentLoaded', function() {
+        const editor = document.getElementById('quiz_description');
+        editor.addEventListener('input', updateHiddenInput);
+        editor.addEventListener('blur', updateHiddenInput);
+        
+        // Устанавливаем начальное значение
+        updateHiddenInput();
+    });
+    
+    // Валидация формы
+    document.getElementById('quizForm').addEventListener('submit', function(e) {
+        const questions = document.querySelectorAll('.question');
+        let isValid = true;
+        
+        questions.forEach((question, index) => {
+            const inputs = question.querySelectorAll('input[required], textarea[required], select[required]');
+            inputs.forEach(input => {
+                if (!input.value.trim()) {
+                    isValid = false;
+                    input.classList.add('is-invalid');
+                } else {
+                    input.classList.remove('is-invalid');
+                }
+            });
+        });
+        
+        if (!isValid) {
+            e.preventDefault();
+            alert('Пожалуйста, заполните все обязательные поля (отмечены *)');
+        }
+    });
+    </script>
+</body>
+</html>
+2. Создадим страницу для редактирования тестов (edit_quiz.php)
+php
+<?php
+require_once 'config.php';
+
+if (!isLoggedIn() || !isAdmin()) {
+    redirect('index.php');
+}
+
+$quizModel = new Quiz($pdo);
+$quizId = $_GET['id'] ?? 0;
+$quiz = $quizModel->getById($quizId);
+
+if (!$quiz) {
+    die("Тест не найден");
+}
+
+// Обновление теста
+if (isset($_POST['update_quiz'])) {
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    
+    if ($quizModel->update($quizId, $title, $description)) {
+        $successMessage = "Тест успешно обновлен";
+        $quiz = $quizModel->getById($quizId); // Обновляем данные
+    } else {
+        $errorMessage = "Ошибка при обновлении теста";
+    }
+}
+
+// Добавление вопроса
+if (isset($_POST['add_question'])) {
+    $questionText = $_POST['new_question_text'];
+    $optionA = $_POST['new_option_a'];
+    $optionB = $_POST['new_option_b'];
+    $optionC = $_POST['new_option_c'] ?? '';
+    $optionD = $_POST['new_option_d'] ?? '';
+    $correctAnswer = $_POST['new_correct_answer'];
+    $points = $_POST['new_points'] ?? 1;
+    
+    if ($quizModel->addQuestion($quizId, $questionText, $optionA, $optionB, $optionC, $optionD, $correctAnswer, $points)) {
+        $successMessage = "Вопрос успешно добавлен";
+    } else {
+        $errorMessage = "Ошибка при добавлении вопроса";
+    }
+}
+
+// Обновление вопроса
+if (isset($_POST['update_question'])) {
+    $questionId = $_POST['question_id'];
+    $questionText = $_POST['question_text'];
+    $optionA = $_POST['option_a'];
+    $optionB = $_POST['option_b'];
+    $optionC = $_POST['option_c'] ?? '';
+    $optionD = $_POST['option_d'] ?? '';
+    $correctAnswer = $_POST['correct_answer'];
+    $points = $_POST['points'] ?? 1;
+    
+    if ($quizModel->updateQuestion($questionId, $questionText, $optionA, $optionB, $optionC, $optionD, $correctAnswer, $points)) {
+        $successMessage = "Вопрос успешно обновлен";
+    } else {
+        $errorMessage = "Ошибка при обновлении вопроса";
+    }
+}
+
+// Удаление вопроса
+if (isset($_GET['delete_question'])) {
+    $questionId = $_GET['delete_question'];
+    if ($quizModel->deleteQuestion($questionId)) {
+        $successMessage = "Вопрос успешно удален";
+    } else {
+        $errorMessage = "Ошибка при удалении вопроса";
+    }
+}
+
+$questions = $quizModel->getQuestions($quizId);
+?>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактировать тест - LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .editor-toolbar {
+            background: #f8f9fa;
+            padding: 8px;
+            border: 1px solid #dee2e6;
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+        }
+        .editor-toolbar button {
+            margin: 2px;
+            padding: 5px 10px;
+            border: 1px solid #ccc;
+            background: white;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .editor-toolbar button:hover {
+            background: #e9ecef;
+        }
+        .editor-content {
+            border: 1px solid #dee2e6;
+            border-radius: 0 0 5px 5px;
+            min-height: 200px;
+            padding: 15px;
+        }
+        .question-item {
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="index.php">LMS</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="course.php?id=<?= $quiz['course_id'] ?>">Назад к курсу</a>
+                <a class="nav-link" href="admin.php">Админка</a>
+                <a class="nav-link" href="logout.php">Выйти</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h1>Редактировать тест: <?= htmlspecialchars($quiz['title']) ?></h1>
+        <p class="lead">Курс: <?= htmlspecialchars($quiz['course_title']) ?></p>
+        
+        <?php if (isset($successMessage)): ?>
+            <div class="alert alert-success"><?= $successMessage ?></div>
+        <?php endif; ?>
+        
+        <?php if (isset($errorMessage)): ?>
+            <div class="alert alert-danger"><?= $errorMessage ?></div>
+        <?php endif; ?>
+
+        <!-- Редактирование основной информации теста -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Основная информация</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Название теста *</label>
+                        <input type="text" class="form-control" id="title" name="title" value="<?= htmlspecialchars($quiz['title']) ?>" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Описание теста</label>
+                        <div class="editor-toolbar" id="toolbar">
+                            <button type="button" onclick="formatText('bold')" title="Жирный">
+                                <strong>B</strong>
+                            </button>
+                            <button type="button" onclick="formatText('italic')" title="Курсив">
+                                <em>I</em>
+                            </button>
+                            <button type="button" onclick="formatText('underline')" title="Подчеркнутый">
+                                <u>U</u>
+                            </button>
+                            <button type="button" onclick="formatText('insertUnorderedList')" title="Маркированный список">
+                                • List
+                            </button>
+                            <button type="button" onclick="formatText('insertOrderedList')" title="Нумерованный список">
+                                1. List
+                            </button>
+                            <button type="button" onclick="formatText('justifyLeft')" title="Выравнивание по левому краю">
+                                ←
+                            </button>
+                            <button type="button" onclick="formatText('justifyCenter')" title="Выравнивание по центру">
+                                ↔
+                            </button>
+                            <button type="button" onclick="formatText('justifyRight')" title="Выравнивание по правому краю">
+                                →
+                            </button>
+                        </div>
+                        <div 
+                            class="form-control editor-content" 
+                            id="description" 
+                            contenteditable="true"
+                            oninput="updateHiddenInput()"
+                            style="min-height: 150px;"
+                        ><?= $quiz['description'] ?? '' ?></div>
+                        <textarea name="description" id="hidden_description" style="display:none;"><?= $quiz['description'] ?? '' ?></textarea>
+                        <div class="form-text">Используйте панель инструментов для форматирования текста</div>
+                    </div>
+                    
+                    <button type="submit" name="update_quiz" class="btn btn-primary">Сохранить изменения</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Добавление нового вопроса -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Добавить новый вопрос</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Текст вопроса *</label>
+                        <textarea class="form-control" name="new_question_text" required></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control mb-2" name="new_option_a" placeholder="Вариант A *" required>
+                        </div>
+                        <div class="col-md-6">
+                            <input type="text" class="form-control mb-2" name="new_option_b" placeholder="Вариант B *" required>
+                        </div>
+                        <div class="col-md-6">
+                            <input type="text" class="form-control mb-2" name="new_option_c" placeholder="Вариант C">
+                        </div>
+                        <div class="col-md-6">
+                            <input type="text" class="form-control mb-2" name="new_option_d" placeholder="Вариант D">
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label">Правильный ответ *</label>
+                            <select class="form-control" name="new_correct_answer" required>
+                                <option value="a">A</option>
+                                <option value="b">B</option>
+                                <option value="c">C</option>
+                                <option value="d">D</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Баллы за вопрос</label>
+                            <input type="number" class="form-control" name="new_points" value="1" min="1">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" name="add_question" class="btn btn-success mt-3">Добавить вопрос</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Список существующих вопросов -->
+        <div class="card">
+            <div class="card-header">
+                <h5>Существующие вопросы (<?= count($questions) ?>)</h5>
+            </div>
+            <div class="card-body">
+                <?php if (empty($questions)): ?>
+                    <p>Вопросы пока не добавлены.</p>
+                <?php else: ?>
+                    <?php foreach ($questions as $question): ?>
+                    <div class="question-item">
+                        <form method="post">
+                            <input type="hidden" name="question_id" value="<?= $question['id'] ?>">
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Текст вопроса</label>
+                                <textarea class="form-control" name="question_text" required><?= htmlspecialchars($question['question_text']) ?></textarea>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control mb-2" name="option_a" value="<?= htmlspecialchars($question['option_a']) ?>" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control mb-2" name="option_b" value="<?= htmlspecialchars($question['option_b']) ?>" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control mb-2" name="option_c" value="<?= htmlspecialchars($question['option_c']) ?>">
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control mb-2" name="option_d" value="<?= htmlspecialchars($question['option_d']) ?>">
+                                </div>
+                            </div>
+                            
+                            <div class="row mt-2">
+                                <div class="col-md-6">
+                                    <label class="form-label">Правильный ответ</label>
+                                    <select class="form-control" name="correct_answer" required>
+                                        <option value="a" <?= $question['correct_answer'] == 'a' ? 'selected' : '' ?>>A</option>
+                                        <option value="b" <?= $question['correct_answer'] == 'b' ? 'selected' : '' ?>>B</option>
+                                        <option value="c" <?= $question['correct_answer'] == 'c' ? 'selected' : '' ?>>C</option>
+                                        <option value="d" <?= $question['correct_answer'] == 'd' ? 'selected' : '' ?>>D</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Баллы за вопрос</label>
+                                    <input type="number" class="form-control" name="points" value="<?= $question['points'] ?>" min="1">
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <button type="submit" name="update_question" class="btn btn-warning btn-sm">Обновить вопрос</button>
+                                <a href="?id=<?= $quizId ?>&delete_question=<?= $question['id'] ?>" 
+                                   class="btn btn-danger btn-sm" 
+                                   onclick="return confirm('Вы уверены, что хотите удалить этот вопрос?')">
+                                    Удалить вопрос
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Функции для визуального редактора
+    function formatText(command) {
+        document.getElementById('description').focus();
+        document.execCommand(command, false, null);
+        updateHiddenInput();
+    }
+    
+    function updateHiddenInput() {
+        const content = document.getElementById('description').innerHTML;
+        document.getElementById('hidden_description').value = content;
+    }
+    
+    // Инициализация редактора
+    document.addEventListener('DOMContentLoaded', function() {
+        const editor = document.getElementById('description');
+        editor.addEventListener('input', updateHiddenInput);
+        editor.addEventListener('blur', updateHiddenInput);
+        
+        // Устанавливаем начальное значение
+        updateHiddenInput();
+    });
+    </script>
+</body>
+</html>
+Основные возможности визуального редактора:
+Жирный текст - кнопка "B"
+
+Курсив - кнопка "I"
+
+Подчеркнутый текст - кнопка "U"
+
+Маркированные списки - кнопка "• List"
+
+Нумерованные списки - кнопка "1. List"
+
+Выравнивание текста - кнопки ← ↔ →
+
+Редактор использует стандартный contentEditable API браузера и полностью работает на JavaScript без внешних зависимостей. Форматированный текст сохраняется как HTML и корректно отображается при просмотре тестов.
+
+Теперь при создании и редактировании тестов у вас будет полнофункциональный визуальный редактор для поля описания!
