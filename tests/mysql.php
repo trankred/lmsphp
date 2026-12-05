@@ -1,0 +1,40 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli') exit(1);
+$dsn=getenv('LMS_TEST_DSN');
+if(!$dsn || !preg_match('/(?:^|;)dbname=lms_test(?:;|$)/',$dsn)) throw new RuntimeException('Use dedicated lms_test database');
+$pdo=new PDO($dsn,getenv('LMS_TEST_USER'),getenv('LMS_TEST_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
+if($pdo->query('SHOW TABLES')->fetchColumn()!==false) throw new RuntimeException('Test database must be empty');
+spl_autoload_register(function($class){foreach(['classes','services','utils'] as $dir){$file=__DIR__.'/../'.$dir.'/'.$class.'.php';if(is_file($file)){require_once $file;return;}}});
+foreach(explode(';',file_get_contents(__DIR__.'/../database/schema.sql')) as $sql) if(trim($sql)!=='') $pdo->exec($sql);
+function check(bool $ok,string $message):void {if(!$ok)throw new RuntimeException($message);}
+function denied(callable $fn):void {try{$fn();}catch(DomainException|InvalidArgumentException $e){return;}throw new RuntimeException('Expected rejection');}
+$u=new User($pdo);$c=new Course($pdo);$q=new Quiz($pdo);$s=new Slide($pdo);$svc=new QuizService($pdo);$del=new DeleteService($pdo);
+$base=['first_name'=>'Test','last_name'=>'User','password'=>'test-only-123'];
+$a=$u->createUser($base+['username'=>'admin','role'=>'admin']);
+$b=$u->createUser($base+['username'=>'student']);
+$d=$u->createUser($base+['username'=>'other']);
+$course=$c->createCourse('Test course','',$a);
+$quiz=$q->createQuiz($course,'Test quiz','',$a);
+$question=$q->addQuestion($quiz,['question_text'=>'Question','option_a'=>'Yes','option_b'=>'No','correct_answer'=>'a']);
+denied(fn()=>$svc->processQuizAttempt($quiz,$b,[$question=>'a']));
+$c->enrollStudent($course,$b);$c->enrollStudent($course,$b);
+denied(fn()=>$svc->processQuizAttempt($quiz,$b,[$question=>'d']));
+check(!$q->hasAttempted($quiz,$b),'Invalid attempt persisted');
+check($svc->processQuizAttempt($quiz,$a,[$question=>'a'])['preview'],'Admin preview');
+check(!$q->hasAttempted($quiz,$a),'Preview persisted');
+$r=$svc->processQuizAttempt($quiz,$b,[$question=>'a']);
+check($r['score']===1,'Wrong score');
+check($svc->processQuizAttempt($quiz,$b,[$question=>'b'])['already_attempted'],'Repeat accepted');
+check((int)$u->getById($b)['total_points']===1,'Wrong total');
+check((int)$pdo->query('SELECT COUNT(*) FROM student_answers')->fetchColumn()===1,'Wrong answers count');
+denied(fn()=>$q->deleteQuestion($quiz,$question));
+denied(fn()=>$del->remove('quiz',$quiz,$a));
+denied(fn()=>$del->remove('course',$course,$a));
+denied(fn()=>$del->remove('user',$b,$a));
+$del->remove('user',$d,$a);
+$x=$s->createSlide($course,'First','');$y=$s->createSlide($course,'Second','');
+$s->reorderSlides($course,[$y,$x]);
+check((int)$s->getByCourse($course)[0]['id']===$y,'Slide order');
+check((int)$c->getStudents($course)[0]['course_points']===1,'Gradebook');
+echo "MySQL integration tests passed\n";
