@@ -2,3 +2,8 @@ Options -Indexes
 <FilesMatch "^(config\.local\.php|.*\.sql|.*\.md|.*\.log)$">
 Require all denied
 </FilesMatch>
+
+<FilesMatch "^\\.|\\.(txt|bak|zip|gz|env)$">
+Require all denied
+</FilesMatch>
+RedirectMatch 403 "(^|/)(history|database|tests|classes|services|utils|\\.git|\\.github)(/|$)"
