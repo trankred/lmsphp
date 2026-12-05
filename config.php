@@ -39,6 +39,11 @@ try {
     error_log('LMS database connection failed: ' . $ex->getCode());
     http_response_code(503); exit('База данных недоступна.');
 }
+if (isset($_SESSION['user_id'])) {
+    $current=(new User($pdo))->getById((int)$_SESSION['user_id']);
+    if (!$current || !in_array($current['role'],['admin','student'],true)) $_SESSION=[];
+    else foreach (['role','username','first_name','last_name'] as $key) $_SESSION[$key]=$current[$key];
+}
 function e(mixed $value): string { return Security::escape((string)($value ?? '')); }
 function escape(mixed $value): string { return e($value); }
 function isLoggedIn(): bool { return isset($_SESSION['user_id']); }
