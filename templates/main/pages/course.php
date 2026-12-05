@@ -1,8 +1,8 @@
 <?php $pageTitle=$course['title']; require __DIR__.'/../header.php'; ?>
-<h1><?= e($course['title']) ?></h1><p><?= e(strip_tags($course['description']??'')) ?></p>
+<h1><?= e($course['title']) ?></h1><p><?= RichText::render($course['description']??'') ?></p>
 <?php if(isAdmin()): ?><a href="<?= e(url('admin_editor.php?type=course&id='.$course['id'])) ?>">Редактировать курс</a><?php endif; ?>
 <?php if(!$access): ?><form method="post"><input type="hidden" name="csrf_token" value="<?= e(generateCSRFToken()) ?>"><button name="action" value="enroll">Записаться на курс</button></form><?php else: ?>
-<h2>Учебные материалы</h2><?php if($slides): ?><div class="tabs"><?php foreach($slides as $i=>$s): ?><a class="<?= $i===$slide?'active':'' ?>" href="<?= e(url('course.php?id='.$course['id'].'&slide='.$i)) ?>"><?= $i+1 ?></a><?php endforeach; ?></div><article class="panel"><h3><?= e($slides[$slide]['title']) ?></h3><div class="lesson"><?= e(strip_tags($slides[$slide]['content']??'')) ?></div></article><?php endif; ?>
+<h2>Учебные материалы</h2><?php if($slides): ?><div class="tabs"><?php foreach($slides as $i=>$s): ?><a class="<?= $i===$slide?'active':'' ?>" href="<?= e(url('course.php?id='.$course['id'].'&slide='.$i)) ?>"><?= $i+1 ?></a><?php endforeach; ?></div><article class="panel"><h3><?= e($slides[$slide]['title']) ?></h3><div class="lesson"><?= RichText::render($slides[$slide]['content']??'') ?></div></article><?php endif; ?>
 <h2>Тесты</h2><?php foreach($quizzes as $q): ?><article class="panel"><a href="<?= e(url('quiz.php?id='.$q['id'])) ?>"><?= e($q['title']) ?></a> · <?= isset($attempts[$q['id']])?e($attempts[$q['id']]['score']).' / '.e($q['max_score']):'Не пройден' ?></article><?php endforeach; ?>
 <h2>Табель успеваемости</h2><div class="tabs"><?php foreach(['name'=>'По фамилии','score'=>'По баллам','progress'=>'По прогрессу'] as $key=>$label): ?><a href="<?= e(url('course.php?id='.$course['id'].'&sort='.$key.'&direction='.($key==='name'?'asc':'desc'))) ?>"><?= e($label) ?></a><?php endforeach; ?></div>
 <?php $matrix=[]; foreach($grades as $g) $matrix[$g['student_id']][$g['quiz_id']]=$g['score']; ?>
