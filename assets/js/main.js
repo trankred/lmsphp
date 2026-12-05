@@ -1,3 +1,5 @@
 'use strict';
 document.addEventListener('submit',e=>{const message=e.submitter?.dataset.confirm||e.target.dataset.confirm;if(message&&!window.confirm(message))e.preventDefault();});
 document.addEventListener('click',e=>{const button=e.target.closest('button[data-move]');if(!button)return;const item=button.closest('li');if(!item)return;const sibling=button.dataset.move==='-1'?item.previousElementSibling:item.nextElementSibling;if(!sibling)return;if(button.dataset.move==='-1')item.parentNode.insertBefore(item,sibling);else item.parentNode.insertBefore(sibling,item);});
+
+document.querySelectorAll('textarea[data-rich]').forEach(field=>{const bar=document.createElement('div');bar.className='tabs';for(const [label,tag] of [['Ж','b'],['К','i'],['Ч','u']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',{'b':'Полужирный','i':'Курсив','u':'Подчёркнутый'}[tag]);b.addEventListener('click',()=>{const a=field.selectionStart,z=field.selectionEnd;field.setRangeText('<'+tag+'>'+field.value.slice(a,z)+'</'+tag+'>',a,z,'select');field.focus();});bar.append(b);}field.before(bar);});
