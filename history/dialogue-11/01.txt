@@ -1,0 +1,2709 @@
+Архивная копия с консервативным удалением потенциально чувствительных строк. Дата загрузки 2026-12-05.
+
+Основные изменения в course.php:
+✅ Заменены ссылки на admin_editor.php:
+"Управление курсом" → admin_editor.php?type=course&id=X
+
+"Управление слайдами" → admin_editor.php?type=course&id=X#slides-section
+
+"Управление тестами" → admin_editor.php?type=course&id=X#quizzes-section
+
+"Редактировать курс" → admin_editor.php?type=course&id=X
+
+✅ Улучшен интерфейс:
+Красивое хедер-меню с градиентом
+
+Выпадающее меню действий для администраторов
+
+Быстрые действия в сайдбаре
+
+Статистика курса в реальном времени
+
+Список студентов с аватарами
+
+✅ Новый функционал:
+Навигация по слайдам с прогресс-баром
+
+Быстрый доступ к разделам редактора
+
+Визуальные улучшения для мобильных устройств
+
+Подтверждение действий (удаление курса)
+
+✅ Безопасность:
+[Строка исключена при проверке конфиденциальности]
+
+Проверка прав доступа
+
+Безопасный вывод данных
+
+Теперь администраторы могут легко управлять курсом через единый редактор прямо со страницы курса! 🚀
+
+пришли измененный quiz.php
+php
+<?php
+// quiz.php - ОБНОВЛЕННАЯ ВЕРСИЯ С admin_editor.php
+require_once 'config.php';
+
+// ПРЯМОЕ ПОДКЛЮЧЕНИЕ СЕРВИСА
+require_once __DIR__ . '/services/QuizService.php';
+
+if (!isLoggedIn()) {
+    redirect('login.php');
+}
+
+// Инициализация сервисов
+$quizService = new QuizService(new Quiz($pdo), new User($pdo));
+$courseModel = new Course($pdo);
+
+// Безопасное получение ID теста
+$quizId = intval($_GET['id'] ?? 0);
+$quiz = $quizService->getQuiz($quizId);
+
+if (!$quiz) {
+    MessageHandler::setError("Тест не найден");
+    redirect('index.php');
+}
+
+// Проверка доступа к тесту
+if (!$quizService->hasAccess($quiz['course_id'], $_SESSION['user_id'], isAdmin())) {
+    MessageHandler::setError("Доступ к тесту запрещен");
+    redirect('index.php');
+}
+
+// Обработка отправки теста
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_quiz'])) {
+    handleQuizSubmission($quizId, $quizService);
+}
+
+// Получение данных для отображения
+$displayData = $quizService->getQuizDisplayData($quizId, $_SESSION['user_id'], isAdmin());
+
+// Если тест уже пройден и пользователь не админ - показываем результаты
+if ($displayData['previousAttempt'] && !isAdmin()) {
+    showQuizResults($displayData);
+    exit;
+}
+
+// Показываем тест
+showQuizForm($displayData);
+
+// ==================== ФУНКЦИИ ОБРАБОТКИ ====================
+
+/**
+ * Обработка отправки теста
+ */
+function handleQuizSubmission($quizId, $quizService) {
+[Строка исключена при проверке конфиденциальности]
+        MessageHandler::setError("Ошибка безопасности");
+        redirect("quiz.php?id=$quizId");
+    }
+    
+    try {
+        $isAdmin = isAdmin();
+        $result = $quizService->processQuizAttempt(
+            $quizId, 
+            $_SESSION['user_id'], 
+            $_POST,
+            $isAdmin // Передаем флаг администратора
+        );
+        
+        // Показываем результаты
+        showQuizResults($result);
+        exit;
+        
+    } catch (Exception $e) {
+        error_log("Quiz submission error: " . $e->getMessage());
+        MessageHandler::setError($e->getMessage());
+        redirect("quiz.php?id=$quizId");
+    }
+}
+
+/**
+ * Показать форму теста
+ */
+function showQuizForm($data) {
+    // Получаем информацию о курсе для навигации
+    global $courseModel;
+    $course = $courseModel->getById($data['quiz']['course_id']);
+    
+    $templateData = [
+        'quiz' => $data['quiz'],
+        'course' => $course,
+        'quizId' => $data['quizId'],
+        'questions' => $data['questions'],
+        'maxScore' => $data['maxScore'],
+[Строка исключена при проверке конфиденциальности]
+        'message' => MessageHandler::getAndClear()['message'] ?? null,
+        'messageType' => MessageHandler::getAndClear()['type'] ?? null,
+        'isAdmin' => isAdmin(),
+        'previousAttempt' => $data['previousAttempt'] ?? false
+    ];
+    
+    includeTemplate('pages/quiz.php', $templateData);
+}
+
+/**
+ * Показать результаты теста
+ */
+function showQuizResults($data) {
+    // Получаем информацию о курсе для навигации
+    global $courseModel;
+    $course = $courseModel->getById($data['quiz']['course_id']);
+    
+    $templateData = [
+        'quiz' => $data['quiz'],
+        'course' => $course,
+        'quizId' => $data['quizId'],
+        'score' => $data['score'],
+        'maxScore' => $data['maxScore'],
+        'percentage' => $data['percentage'],
+        'questions' => $data['questions'],
+        'userAnswers' => $data['userAnswers'] ?? [],
+        'message' => $data['message'] ?? "Тест завершен успешно!",
+        'messageType' => $data['messageType'] ?? 'success',
+        'previousAttempt' => $data['previousAttempt'] ?? false,
+        'isAdminMode' => $data['isAdminMode'] ?? false
+    ];
+    
+    includeTemplate('pages/quiz_results.php', $templateData);
+}
+
+?>
+Соответствующий обновленный шаблон pages/quiz.php:
+php
+<?php
+// templates/main/pages/quiz.php - ОБНОВЛЕННАЯ ВЕРСИЯ
+?>
+
+<div class="quiz-page">
+    <!-- Quiz Header -->
+    <div class="quiz-header bg-warning text-dark py-4 mb-4">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-2">
+                            <li class="breadcrumb-item"><a href="index.php" class="text-dark">Главная</a></li>
+                            <li class="breadcrumb-item"><a href="index.php" class="text-dark">Курсы</a></li>
+                            <li class="breadcrumb-item"><a href="course.php?id=<?= $course['id'] ?>" class="text-dark"><?= e($course['title']) ?></a></li>
+                            <li class="breadcrumb-item active text-dark">Тест</li>
+                        </ol>
+                    </nav>
+                    <h1 class="h2 fw-bold mb-2"><?= e($quiz['title']) ?></h1>
+                    <?php if (!empty($quiz['description'])): ?>
+                        <p class="lead mb-0"><?= nl2br(e($quiz['description'])) ?></p>
+                    <?php endif; ?>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <!-- Admin Actions -->
+                    <?php if ($isAdmin): ?>
+                        <div class="btn-group">
+                            <a href="admin_editor.php?type=quiz&id=<?= $quizId ?>" 
+                               class="btn btn-dark btn-lg">
+                                <i class="bi bi-pencil-square"></i> Управление тестом
+                            </a>
+                            <button type="button" class="btn btn-dark btn-lg dropdown-toggle dropdown-toggle-split" 
+                                    data-bs-toggle="dropdown">
+                                <span class="visually-hidden">Дополнительные действия</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="admin_editor.php?type=quiz&id=<?= $quizId ?>">
+                                        <i class="bi bi-pencil"></i> Редактировать тест
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="admin_editor.php?type=quiz&id=<?= $quizId ?>#questions-section">
+                                        <i class="bi bi-question-circle"></i> Управление вопросами
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item" href="course.php?id=<?= $course['id'] ?>">
+                                        <i class="bi bi-arrow-left"></i> Вернуться к курсу
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item text-danger" 
+[Строка исключена при проверке конфиденциальности]
+                                       onclick="return confirm('Вы уверены, что хотите удалить тест \"<?= e($quiz['title']) ?>\"?')">
+                                        <i class="bi bi-trash"></i> Удалить тест
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    <?php else: ?>
+                        <a href="course.php?id=<?= $course['id'] ?>" class="btn btn-outline-dark btn-lg">
+                            <i class="bi bi-arrow-left"></i> Вернуться к курсу
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Messages -->
+        <?php if ($message): ?>
+            <div class="alert alert-<?= e($messageType) ?> alert-dismissible fade show mb-4">
+                <?= e($message) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif; ?>
+
+        <!-- Quiz Info -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="h4 text-primary mb-1"><?= count($questions) ?></div>
+                                <small class="text-muted">Вопросов</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h4 text-success mb-1"><?= $maxScore ?></div>
+                                <small class="text-muted">Максимум баллов</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h4 text-info mb-1">
+                                    <?= $previousAttempt ? 'Пройден' : 'Не пройден' ?>
+                                </div>
+                                <small class="text-muted">Статус</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">Инструкция</h5>
+                        <p class="card-text small mb-2">
+                            <?php if ($isAdmin): ?>
+                                <span class="badge bg-info">Режим администратора</span><br>
+                                Результаты не будут сохранены
+                            <?php else: ?>
+                                Выберите правильные ответы и нажмите "Завершить тест"
+                            <?php endif; ?>
+                        </p>
+                        <?php if ($previousAttempt && !$isAdmin): ?>
+                            <div class="alert alert-warning py-2 mb-0">
+                                <small>
+                                    <i class="bi bi-exclamation-triangle"></i>
+                                    Вы уже проходили этот тест. Результат будет перезаписан.
+                                </small>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Form -->
+        <?php if (!empty($questions)): ?>
+            <form method="POST" id="quizForm">
+[Строка исключена при проверке конфиденциальности]
+                
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="bi bi-pencil-square"></i> Вопросы теста
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <?php foreach ($questions as $index => $question): ?>
+                            <div class="question-card mb-4 p-4 border rounded" id="question-<?= $question['id'] ?>">
+                                <div class="question-header d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="text-primary mb-0">
+                                        Вопрос <?= $index + 1 ?>
+                                        <?php if ($question['points'] > 1): ?>
+                                            <span class="badge bg-success ms-2"><?= $question['points'] ?> баллов</span>
+                                        <?php endif; ?>
+                                    </h5>
+                                    <?php if ($isAdmin): ?>
+                                        <a href="admin_editor.php?type=quiz&id=<?= $quizId ?>#edit-question-<?= $question['id'] ?>" 
+                                           class="btn btn-outline-primary btn-sm"
+                                           title="Редактировать вопрос">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                    <?php endif; ?>
+                                </div>
+                                
+                                <div class="question-text mb-4">
+                                    <p class="fw-bold fs-5"><?= nl2br(e($question['question_text'])) ?></p>
+                                </div>
+                                
+                                <div class="question-options">
+                                    <div class="options-grid">
+                                        <?php
+                                        $options = [
+                                            'a' => $question['option_a'],
+                                            'b' => $question['option_b'],
+                                            'c' => $question['option_c'] ?: null,
+                                            'd' => $question['option_d'] ?: null
+                                        ];
+                                        
+                                        foreach ($options as $letter => $optionText):
+                                            if (!empty($optionText)):
+                                        ?>
+                                            <div class="option-item mb-3">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" 
+                                                           type="radio" 
+                                                           name="question_<?= $question['id'] ?>" 
+                                                           id="question_<?= $question['id'] ?>_<?= $letter ?>" 
+                                                           value="<?= $letter ?>"
+                                                           required>
+                                                    <label class="form-check-label d-flex align-items-center" 
+                                                           for="question_<?= $question['id'] ?>_<?= $letter ?>">
+                                                        <span class="option-letter bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                                              style="width: 30px; height: 30px; font-weight: bold;">
+                                                            <?= strtoupper($letter) ?>
+                                                        </span>
+                                                        <span class="option-text"><?= e($optionText) ?></span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        <?php
+                                            endif;
+                                        endforeach;
+                                        ?>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    
+                    <div class="card-footer bg-light">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="quiz-progress">
+                                <small class="text-muted">
+                                    Заполнено: <span id="answeredCount">0</span> из <?= count($questions) ?> вопросов
+                                </small>
+                                <div class="progress mt-1" style="height: 6px; width: 200px;">
+                                    <div class="progress-bar bg-success" id="progressBar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div class="quiz-actions">
+                                <button type="button" class="btn btn-outline-secondary me-2" onclick="resetQuiz()">
+                                    <i class="bi bi-arrow-clockwise"></i> Очистить
+                                </button>
+                                <button type="submit" name="submit_quiz" class="btn btn-success btn-lg">
+                                    <i class="bi bi-check-circle"></i> Завершить тест
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <?php if ($isAdmin): ?>
+                            <div class="alert alert-info mt-3 mb-0">
+                                <i class="bi bi-info-circle"></i>
+                                <strong>Режим администратора:</strong> Результаты теста не будут сохранены в статистику.
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </form>
+        <?php else: ?>
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-question-circle text-muted" style="font-size: 4rem;"></i>
+                    <h4 class="text-muted mt-3">В тесте нет вопросов</h4>
+                    <p class="text-muted">Для прохождения теста необходимо добавить вопросы</p>
+                    <?php if ($isAdmin): ?>
+                        <a href="admin_editor.php?type=quiz&id=<?= $quizId ?>#questions-section" 
+                           class="btn btn-primary btn-lg">
+                            <i class="bi bi-plus-circle"></i> Добавить вопросы
+                        </a>
+                    <?php else: ?>
+                        <a href="course.php?id=<?= $course['id'] ?>" class="btn btn-primary">
+                            <i class="bi bi-arrow-left"></i> Вернуться к курсу
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <!-- Quick Stats for Admin -->
+        <?php if ($isAdmin && !empty($questions)): ?>
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">
+                                <i class="bi bi-graph-up"></i> Статистика теста (для администратора)
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <?php
+                            $quizModel = new Quiz($GLOBALS['pdo']);
+                            $stats = $quizModel->getQuizStats($quizId);
+                            $topResults = $quizModel->getTopResults($quizId, 3);
+                            ?>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="text-center">
+                                        <div class="h3 text-primary"><?= $stats['attempts_count'] ?? 0 ?></div>
+                                        <small class="text-muted">Всего попыток</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-center">
+                                        <div class="h3 text-success"><?= $stats['avg_score'] ?? 0 ?></div>
+                                        <small class="text-muted">Средний балл</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-center">
+                                        <div class="h3 text-warning"><?= $stats['max_score'] ?? 0 ?></div>
+                                        <small class="text-muted">Максимальный балл</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <?php if (!empty($topResults)): ?>
+                                <div class="mt-4">
+                                    <h6>Лучшие результаты:</h6>
+                                    <div class="list-group">
+                                        <?php foreach ($topResults as $result): ?>
+                                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <?= e($result['first_name'] . ' ' . $result['last_name']) ?>
+                                                    <small class="text-muted">(@<?= e($result['username']) ?>)</small>
+                                                </div>
+                                                <span class="badge bg-success"><?= $result['score'] ?> баллов</span>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<style>
+.quiz-header {
+    background: linear-gradient(135deg, #ffc107, #fd7e14);
+}
+
+.question-card {
+    background: #f8f9fa;
+    border-left: 4px solid #007bff !important;
+}
+
+.option-letter {
+    font-size: 0.8rem;
+    min-width: 30px;
+}
+
+.option-item .form-check-input {
+    transform: scale(1.2);
+}
+
+.option-item .form-check-label {
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.option-item .form-check-label:hover {
+    background-color: rgba(0, 123, 255, 0.1);
+}
+
+.option-item .form-check-input:checked + .form-check-label {
+    background-color: rgba(0, 123, 255, 0.15);
+    border: 1px solid #007bff;
+}
+
+.progress {
+    background-color: #e9ecef;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .quiz-actions {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .quiz-actions .btn {
+        width: 100%;
+    }
+    
+    .question-header {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .option-item .form-check-label {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+}
+
+/* Animation for progress bar */
+.progress-bar {
+    transition: width 0.3s ease;
+}
+
+/* Hover effects */
+.btn:hover {
+    transform: translateY(-1px);
+    transition: transform 0.2s ease;
+}
+
+.question-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transition: box-shadow 0.2s ease;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quizForm = document.getElementById('quizForm');
+    const answeredCount = document.getElementById('answeredCount');
+    const progressBar = document.getElementById('progressBar');
+    const totalQuestions = <?= count($questions) ?>;
+    
+    // Update progress
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        const progress = (answered / totalQuestions) * 100;
+        
+        answeredCount.textContent = answered;
+        progressBar.style.width = progress + '%';
+        
+        // Update progress bar color
+        if (progress === 100) {
+            progressBar.classList.remove('bg-warning');
+            progressBar.classList.add('bg-success');
+        } else if (progress > 0) {
+            progressBar.classList.remove('bg-success');
+            progressBar.classList.add('bg-warning');
+        } else {
+            progressBar.classList.remove('bg-warning', 'bg-success');
+        }
+    }
+    
+    // Reset quiz
+    function resetQuiz() {
+        if (confirm('Вы уверены, что хотите очистить все ответы?')) {
+            document.querySelectorAll('input[type="radio"]').forEach(radio => {
+                radio.checked = false;
+            });
+            updateProgress();
+        }
+    }
+    
+    // Form submission confirmation
+    quizForm.addEventListener('submit', function(e) {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        
+        if (answered < totalQuestions) {
+            if (!confirm(`Вы ответили только на ${answered} из ${totalQuestions} вопросов. Продолжить?`)) {
+                e.preventDefault();
+                return;
+            }
+        }
+        
+        // Add loading state
+        const submitBtn = this.querySelector('button[type="submit"]');
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Обработка...';
+        submitBtn.disabled = true;
+    });
+    
+    // Listen for radio button changes
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', updateProgress);
+    });
+    
+    // Initialize progress
+    updateProgress();
+    
+    // Add keyboard navigation
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey || e.metaKey) {
+            switch(e.key) {
+                case 'Enter':
+                    e.preventDefault();
+                    quizForm.querySelector('button[type="submit"]').click();
+                    break;
+                case 'r':
+                case 'R':
+                    e.preventDefault();
+                    resetQuiz();
+                    break;
+            }
+        }
+    });
+    
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+🔧 Основные изменения в quiz.php:
+✅ Заменены ссылки на admin_editor.php:
+"Управление тестом" → admin_editor.php?type=quiz&id=X
+
+"Редактировать тест" → admin_editor.php?type=quiz&id=X
+
+"Управление вопросами" → admin_editor.php?type=quiz&id=X#questions-section
+
+Редактирование отдельных вопросов → admin_editor.php?type=quiz&id=X#edit-question-Y
+
+✅ Улучшен интерфейс:
+Яркий хедер с градиентом для тестов
+
+Выпадающее меню действий для администраторов
+
+Прогресс-бар заполнения теста
+
+Визуальные улучшения для вариантов ответов
+
+Статистика теста для администраторов
+
+✅ Новый функционал:
+Режим администратора - тестирование без сохранения результатов
+
+Подсчет прогресса в реальном времени
+
+Подтверждение отправки при неполном заполнении
+
+Быстрые действия - очистка ответов, клавиатурные сокращения
+
+✅ Безопасность:
+[Строка исключена при проверке конфиденциальности]
+
+Проверка прав доступа к тесту
+
+Валидация ответов на стороне клиента
+
+Теперь администраторы могут легко управлять тестами через единый редактор прямо со страницы теста! 🚀
+
+пришли измененный emplates/main/components/course_table.php
+php
+<?php
+// templates/main/components/course_table.php - ОБНОВЛЕННАЯ ВЕРСИЯ
+?>
+
+<div class="courses-management">
+    <!-- Search and Filters -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" class="form-control" id="courseSearch" placeholder="Поиск по названию или описанию..." 
+                       value="<?= escape($_GET['search'] ?? '') ?>">
+                <button class="btn btn-outline-secondary" type="button" id="clearSearch">
+                    <i class="bi bi-x-circle"></i>
+                </button>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" id="statusFilter">
+                <option value="">Все статусы</option>
+                <option value="active" <?= ($_GET['status'] ?? '') === 'active' ? 'selected' : '' ?>>Активные</option>
+                <option value="popular" <?= ($_GET['status'] ?? '') === 'popular' ? 'selected' : '' ?>>Популярные</option>
+                <option value="recent" <?= ($_GET['status'] ?? '') === 'recent' ? 'selected' : '' ?>>Новые</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" id="sortBy">
+                <option value="created_at">Сортировка: По дате</option>
+                <option value="title">Сортировка: По названию</option>
+                <option value="student_count">Сортировка: По студентам</option>
+                <option value="quiz_count">Сортировка: По тестам</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Courses Summary -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center py-3">
+                    <div class="h4 mb-1"><?= $courseModel->getCoursesCount() ?></div>
+                    <small>Всего курсов</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center py-3">
+                    <div class="h4 mb-1"><?= array_sum(array_column($courses, 'student_count')) ?></div>
+                    <small>Всего студентов</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center py-3">
+                    <div class="h4 mb-1"><?= array_sum(array_column($courses, 'quiz_count')) ?></div>
+                    <small>Всего тестов</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center py-3">
+                    <div class="h4 mb-1"><?= count($popularCourses ?? []) ?></div>
+                    <small>Популярные курсы</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Courses Table -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-journals"></i> Список курсов
+                <span class="badge bg-primary ms-2" id="coursesCount"><?= count($courses) ?></span>
+            </h5>
+            <div class="d-flex gap-2">
+                <a href="admin.php?tab=create" class="btn btn-success btn-sm">
+                    <i class="bi bi-plus-circle"></i> Создать курс
+                </a>
+                <button class="btn btn-outline-primary btn-sm" id="refreshCourses">
+                    <i class="bi bi-arrow-clockwise"></i> Обновить
+                </button>
+            </div>
+        </div>
+        
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0" id="coursesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="60">ID</th>
+                            <th>Курс</th>
+                            <th>Описание</th>
+                            <th width="100">Создатель</th>
+                            <th width="100" class="text-center">Студенты</th>
+                            <th width="100" class="text-center">Тесты</th>
+                            <th width="120">Статус</th>
+                            <th width="120">Дата создания</th>
+                            <th width="180" class="text-center">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($courses)): ?>
+                        <tr>
+                            <td colspan="9" class="text-center py-4">
+                                <i class="bi bi-journals text-muted" style="font-size: 3rem;"></i>
+                                <p class="text-muted mt-2 mb-0">Курсы не найдены</p>
+                                <a href="admin.php?tab=create" class="btn btn-primary mt-3">
+                                    <i class="bi bi-plus-circle"></i> Создать первый курс
+                                </a>
+                            </td>
+                        </tr>
+                        <?php else: ?>
+                        <?php foreach ($courses as $course): ?>
+                        <tr data-course-id="<?= $course['id'] ?>" 
+                            data-students="<?= $course['student_count'] ?? 0 ?>" 
+                            data-quizzes="<?= $course['quiz_count'] ?? 0 ?>"
+                            data-created="<?= strtotime($course['created_at']) ?>">
+                            
+                            <td class="text-muted">#<?= $course['id'] ?></td>
+                            
+                            <td>
+                                <div class="fw-bold text-primary"><?= escape($course['title']) ?></div>
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar me-1"></i>
+                                    <?= date('d.m.Y', strtotime($course['created_at'])) ?>
+                                </small>
+                            </td>
+                            
+                            <td>
+                                <div class="course-description text-truncate" style="max-width: 300px;" 
+                                     title="<?= escape($course['description']) ?>">
+                                    <?= !empty($course['description']) ? escape($course['description']) : '<span class="text-muted fst-italic">нет описания</span>' ?>
+                                </div>
+                            </td>
+                            
+                            <td>
+                                <small class="text-muted">
+                                    <?= escape($course['first_name'] . ' ' . $course['last_name']) ?>
+                                </small>
+                            </td>
+                            
+                            <td class="text-center">
+                                <span class="badge bg-info student-count">
+                                    <?= $course['student_count'] ?? 0 ?>
+                                </span>
+                            </td>
+                            
+                            <td class="text-center">
+                                <span class="badge bg-warning quiz-count">
+                                    <?= $course['quiz_count'] ?? 0 ?>
+                                </span>
+                            </td>
+                            
+                            <td>
+                                <?php
+                                $studentCount = $course['student_count'] ?? 0;
+                                $quizCount = $course['quiz_count'] ?? 0;
+                                
+                                if ($studentCount >= 10) {
+                                    $status = 'popular';
+                                    $statusText = 'Популярный';
+                                    $statusClass = 'bg-success';
+                                } elseif ($quizCount === 0) {
+                                    $status = 'empty';
+                                    $statusText = 'Без тестов';
+                                    $statusClass = 'bg-secondary';
+                                } elseif ($studentCount === 0) {
+                                    $status = 'new';
+                                    $statusText = 'Новый';
+                                    $statusClass = 'bg-info';
+                                } else {
+                                    $status = 'active';
+                                    $statusText = 'Активный';
+                                    $statusClass = 'bg-primary';
+                                }
+                                ?>
+                                <span class="badge <?= $statusClass ?>">
+                                    <?= $statusText ?>
+                                </span>
+                            </td>
+                            
+                            <td>
+                                <small class="text-muted">
+                                    <?= date('d.m.Y', strtotime($course['created_at'])) ?>
+                                </small>
+                            </td>
+                            
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <!-- Просмотр курса -->
+                                    <a href="course.php?id=<?= $course['id'] ?>" 
+                                       class="btn btn-outline-primary"
+                                       title="Просмотр курса">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    
+                                    <!-- Управление курсом (admin_editor.php) -->
+                                    <a href="admin_editor.php?type=course&id=<?= $course['id'] ?>" 
+                                       class="btn btn-outline-warning"
+                                       title="Управление курсом">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    
+                                    <!-- Управление слайдами (admin_editor.php) -->
+                                    <a href="admin_editor.php?type=course&id=<?= $course['id'] ?>#slides-section" 
+                                       class="btn btn-outline-info"
+                                       title="Управление слайдами">
+                                        <i class="bi bi-images"></i>
+                                    </a>
+                                    
+                                    <!-- Удаление курса -->
+                                    <a href="admin.php?tab=courses&delete_course=<?= $course['id'] ?>" 
+                                       class="btn btn-outline-danger"
+                                       title="Удалить курс"
+                                       onclick="return confirm('Вы уверены, что хотите удалить курс \"<?= escape($course['title']) ?>\"? Это действие нельзя отменить.')">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                                
+                                <!-- Дополнительные действия для администраторов -->
+                                <?php if (isAdmin()): ?>
+                                    <div class="mt-2">
+                                        <div class="dropdown">
+                                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle w-100" 
+                                                    type="button" 
+                                                    data-bs-toggle="dropdown"
+                                                    title="Дополнительные действия">
+                                                <small>Еще действия</small>
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li>
+                                                    <a class="dropdown-item" href="admin_editor.php?type=course&id=<?= $course['id'] ?>">
+                                                        <i class="bi bi-pencil text-warning"></i> Полное управление
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" href="admin_editor.php?type=course&id=<?= $course['id'] ?>#slides-section">
+                                                        <i class="bi bi-images text-info"></i> Только слайды
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" href="admin_editor.php?type=course&id=<?= $course['id'] ?>#quizzes-section">
+                                                        <i class="bi bi-question-circle text-warning"></i> Только тесты
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <a class="dropdown-item" href="admin.php?tab=create&create_quiz=1&course_id=<?= $course['id'] ?>">
+                                                        <i class="bi bi-plus-circle text-success"></i> Создать тест
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item text-info" href="admin_editor.php">
+                                                        <i class="bi bi-pencil-square"></i> Все редакторы
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Pagination -->
+        <?php if (isset($totalPages) && $totalPages > 1): ?>
+        <div class="card-footer">
+            <nav aria-label="Навигация по курсам">
+                <ul class="pagination justify-content-center mb-0">
+                    <?php if ($currentPage > 1): ?>
+                    <li class="page-item">
+                        <a class="page-link" href="?tab=courses&page=<?= $currentPage - 1 ?><?= isset($search) ? '&search=' . urlencode($search) : '' ?><?= isset($status) ? '&status=' . $status : '' ?>">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    <?php endif; ?>
+                    
+                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                    <li class="page-item <?= $i == $currentPage ? 'active' : '' ?>">
+                        <a class="page-link" href="?tab=courses&page=<?= $i ?><?= isset($search) ? '&search=' . urlencode($search) : '' ?><?= isset($status) ? '&status=' . $status : '' ?>">
+                            <?= $i ?>
+                        </a>
+                    </li>
+                    <?php endfor; ?>
+                    
+                    <?php if ($currentPage < $totalPages): ?>
+                    <li class="page-item">
+                        <a class="page-link" href="?tab=courses&page=<?= $currentPage + 1 ?><?= isset($search) ? '&search=' . urlencode($search) : '' ?><?= isset($status) ? '&status=' . $status : '' ?>">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    <?php endif; ?>
+                </ul>
+            </nav>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-lightning"></i> Быстрые действия</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="admin.php?tab=create" class="btn btn-success btn-sm">
+                            <i class="bi bi-plus-circle"></i> Создать новый курс
+                        </a>
+                        <a href="admin_editor.php" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil-square"></i> Перейти к редактору
+                        </a>
+                        <button class="btn btn-outline-warning btn-sm" id="viewEmpty">
+                            <i class="bi bi-exclamation-triangle"></i> Курсы без тестов
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-graph-up"></i> Статистика активности</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <div class="h5 text-primary mb-1"><?= count($recentCourses ?? []) ?></div>
+                            <small class="text-muted">Новые курсы</small>
+                        </div>
+                        <div class="col-3">
+                            <div class="h5 text-success mb-1"><?= count($popularCourses ?? []) ?></div>
+                            <small class="text-muted">Популярные</small>
+                        </div>
+                        <div class="col-3">
+                            <div class="h5 text-warning mb-1">
+                                <?= count(array_filter($courses, fn($c) => ($c['quiz_count'] ?? 0) === 0)) ?>
+                            </div>
+                            <small class="text-muted">Без тестов</small>
+                        </div>
+                        <div class="col-3">
+                            <div class="h5 text-info mb-1">
+                                <?= count(array_filter($courses, fn($c) => ($c['student_count'] ?? 0) === 0)) ?>
+                            </div>
+                            <small class="text-muted">Без студентов</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.course-description {
+    line-height: 1.4;
+    max-height: 3em;
+    overflow: hidden;
+}
+
+.courses-table tr:hover {
+    background-color: rgba(0, 123, 255, 0.05) !important;
+}
+
+.badge.bg-info {
+    background: linear-gradient(135deg, #17a2b8, #6f42c1) !important;
+}
+
+.badge.bg-warning {
+    background: linear-gradient(135deg, #ffc107, #fd7e14) !important;
+}
+
+.badge.bg-success {
+    background: linear-gradient(135deg, #28a745, #20c997) !important;
+}
+
+/* Responsive table */
+@media (max-width: 768px) {
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    
+    .btn-group .btn {
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .course-description {
+        max-width: 200px !important;
+    }
+    
+    .dropdown .btn-sm {
+        font-size: 0.7rem;
+        padding: 0.2rem 0.4rem;
+    }
+}
+
+/* Hover effects */
+.btn-group .btn:hover {
+    transform: scale(1.1);
+    transition: transform 0.2s ease;
+}
+
+/* Status indicators */
+.status-popular { border-left: 4px solid #28a745; }
+.status-new { border-left: 4px solid #17a2b8; }
+.status-empty { border-left: 4px solid #6c757d; }
+.status-active { border-left: 4px solid #007bff; }
+
+/* Dropdown improvements */
+.dropdown-menu {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border: none;
+    border-radius: 8px;
+}
+
+.dropdown-item {
+    border-radius: 4px;
+    margin: 2px 8px;
+    transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+    background-color: #f8f9fa;
+    transform: translateX(2px);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const courseSearch = document.getElementById('courseSearch');
+    const statusFilter = document.getElementById('statusFilter');
+    const sortBy = document.getElementById('sortBy');
+    const clearSearch = document.getElementById('clearSearch');
+    const coursesTable = document.getElementById('coursesTable');
+    const coursesCount = document.getElementById('coursesCount');
+    const refreshBtn = document.getElementById('refreshCourses');
+    const viewEmpty = document.getElementById('viewEmpty');
+
+    // Real-time search and filtering
+    function filterCourses() {
+        const searchTerm = courseSearch.value.toLowerCase();
+        const statusFilterValue = statusFilter.value;
+        const sortValue = sortBy.value;
+        
+        const rows = coursesTable.querySelectorAll('tbody tr');
+        let visibleCount = 0;
+        
+        rows.forEach(row => {
+            if (row.querySelector('td')) { // Skip empty row
+                const title = row.querySelector('td:nth-child(2) .fw-bold').textContent.toLowerCase();
+                const description = row.querySelector('td:nth-child(3)').textContent.toLowerCase();
+                const students = parseInt(row.getAttribute('data-students'));
+                const quizzes = parseInt(row.getAttribute('data-quizzes'));
+                
+                const matchesSearch = title.includes(searchTerm) || description.includes(searchTerm);
+                let matchesStatus = true;
+                
+                switch(statusFilterValue) {
+                    case 'active':
+                        matchesStatus = students > 0 && quizzes > 0;
+                        break;
+                    case 'popular':
+                        matchesStatus = students >= 10;
+                        break;
+                    case 'recent':
+                        const created = parseInt(row.getAttribute('data-created'));
+                        const oneWeekAgo = Date.now() / 1000 - (7 * 24 * 60 * 60);
+                        matchesStatus = created > oneWeekAgo;
+                        break;
+                }
+                
+                const isVisible = matchesSearch && matchesStatus;
+                row.style.display = isVisible ? '' : 'none';
+                
+                if (isVisible) visibleCount++;
+            }
+        });
+        
+        coursesCount.textContent = visibleCount;
+        
+        // Update URL without reloading
+        const params = new URLSearchParams();
+        if (searchTerm) params.set('search', searchTerm);
+        if (statusFilterValue) params.set('status', statusFilterValue);
+        if (sortValue !== 'created_at') params.set('sort', sortValue);
+        
+        const newUrl = params.toString() ? `?tab=courses&${params.toString()}` : '?tab=courses';
+        window.history.replaceState(null, '', newUrl);
+    }
+
+    // Event listeners
+    courseSearch.addEventListener('input', filterCourses);
+    statusFilter.addEventListener('change', filterCourses);
+    sortBy.addEventListener('change', function() {
+        // For now, just update URL - actual sorting would require server-side implementation
+        filterCourses();
+    });
+
+    clearSearch.addEventListener('click', function() {
+        courseSearch.value = '';
+        filterCourses();
+        courseSearch.focus();
+    });
+
+    refreshBtn.addEventListener('click', function() {
+        this.innerHTML = '<i class="bi bi-arrow-clockwise spin"></i> Обновление...';
+        this.disabled = true;
+        
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    });
+
+    viewEmpty.addEventListener('click', function() {
+        const rows = coursesTable.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            if (row.querySelector('td')) {
+                const quizzes = parseInt(row.getAttribute('data-quizzes'));
+                row.style.display = quizzes === 0 ? '' : 'none';
+            }
+        });
+        coursesCount.textContent = coursesTable.querySelectorAll('tbody tr[style=""]').length;
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+            e.preventDefault();
+            courseSearch.focus();
+        }
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
+            e.preventDefault();
+            window.location.href = 'admin_editor.php';
+        }
+    });
+
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Auto-focus search if there's a search term
+    if (courseSearch.value) {
+        courseSearch.focus();
+        courseSearch.select();
+    }
+
+    // Add spinning animation
+    const style = document.createElement('style');
+    style.textContent = `
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Add status indicators
+    const rows = coursesTable.querySelectorAll('tbody tr');
+    rows.forEach(row => {
+        if (row.querySelector('td')) {
+            const students = parseInt(row.getAttribute('data-students'));
+            const quizzes = parseInt(row.getAttribute('data-quizzes'));
+            
+            if (students >= 10) {
+                row.classList.add('status-popular');
+            } else if (quizzes === 0) {
+                row.classList.add('status-empty');
+            } else if (students === 0) {
+                row.classList.add('status-new');
+            } else {
+                row.classList.add('status-active');
+            }
+        }
+    });
+});
+</script>
+🔧 Основные изменения в course_table.php:
+✅ Заменены ссылки на admin_editor.php:
+"Управление курсом" → admin_editor.php?type=course&id=X
+
+"Управление слайдами" → admin_editor.php?type=course&id=X#slides-section
+
+"Управление тестами" → admin_editor.php?type=course&id=X#quizzes-section
+
+✅ Добавлены новые ссылки:
+"Полное управление" → admin_editor.php?type=course&id=X
+
+"Только слайды" → admin_editor.php?type=course&id=X#slides-section
+
+"Только тесты" → admin_editor.php?type=course&id=X#quizzes-section
+
+"Все редакторы" → admin_editor.php
+
+"Перейти к редактору" → admin_editor.php
+
+✅ Улучшен интерфейс:
+Выпадающее меню с дополнительными действиями для администраторов
+
+Быстрые действия в сайдбаре
+
+Клавиатурные сокращения (Ctrl+F - поиск, Ctrl+E - редактор)
+
+Визуальные индикаторы статусов курсов
+
+✅ Новый функционал:
+Расширенное меню действий для администраторов
+
+Быстрый доступ к разным разделам редактора
+
+Фильтрация курсов без тестов
+
+Обновленная статистика
+
+Теперь таблица курсов предоставляет администраторам быстрый и удобный доступ ко всем функциям единого редактора! 🚀
+
+пришли измененный templates/main/components/quiz_list.php
+php
+<?php
+// templates/main/components/quiz_list.php - ОБНОВЛЕННАЯ ВЕРСИЯ
+?>
+
+<div class="quizzes-container">
+    <?php if (empty($quizzes)): ?>
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i> В этом курсе пока нет тестов.
+        </div>
+    <?php else: ?>
+        <div class="row">
+            <?php foreach ($quizzes as $quiz): ?>
+                <div class="col-md-6 mb-4">
+                    <div class="card quiz-card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0"><?= escape($quiz['title']) ?></h5>
+                            <?php if ($isAdmin): ?>
+                                <span class="badge bg-warning">ID: <?= $quiz['id'] ?></span>
+                            <?php endif; ?>
+                        </div>
+                        
+                        <div class="card-body">
+                            <?php if (!empty($quiz['description'])): ?>
+                                <p class="card-text"><?= nl2br(escape($quiz['description'])) ?></p>
+                            <?php endif; ?>
+                            
+                            <div class="quiz-meta mb-3">
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <small class="text-muted">Вопросов</small>
+                                        <div class="fw-bold"><?= $quizModel->getQuestionCount($quiz['id']) ?></div>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">Макс. баллов</small>
+                                        <div class="fw-bold"><?= $quizModel->getMaxScore($quiz['id']) ?></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- БЛОК С РЕЗУЛЬТАТАМИ -->
+                            <?php
+                            // Получаем данные о попытке
+                            $attempt = $quizModel->getLastAttempt($quiz['id'], $userId);
+                            $hasAttempt = !empty($attempt);
+                            $score = $hasAttempt ? ($attempt['score'] ?? 0) : 0;
+                            $maxScore = $quizModel->getMaxScore($quiz['id']);
+                            $attemptDate = $hasAttempt ? ($attempt['attempted_at'] ?? null) : null;
+                            
+                            // Безопасное форматирование даты
+                            if ($attemptDate && !empty($attemptDate)) {
+                                $formattedDate = date('d.m.Y H:i', strtotime($attemptDate));
+                            } else {
+                                $formattedDate = 'Не пройден';
+                            }
+                            
+                            // Расчет процента
+                            $percentage = $maxScore > 0 ? round(($score / $maxScore) * 100) : 0;
+                            ?>
+                            
+                            <div class="quiz-results">
+                                <?php if ($hasAttempt): ?>
+                                    <div class="result-card bg-light p-3 rounded border">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <strong>Ваш результат:</strong>
+                                            <span class="badge bg-<?= $percentage >= 70 ? 'success' : ($percentage >= 50 ? 'warning' : 'danger') ?>">
+                                                <?= $score ?>/<?= $maxScore ?> (<?= $percentage ?>%)
+                                            </span>
+                                        </div>
+                                        <div class="progress mb-2" style="height: 8px;">
+                                            <div class="progress-bar bg-<?= $percentage >= 70 ? 'success' : ($percentage >= 50 ? 'warning' : 'danger') ?>" 
+                                                 style="width: <?= $percentage ?>%"></div>
+                                        </div>
+                                        <small class="text-muted">
+                                            <i class="bi bi-calendar"></i> Пройден: <?= $formattedDate ?>
+                                        </small>
+                                    </div>
+                                <?php else: ?>
+                                    <div class="alert alert-secondary text-center py-2">
+                                        <small><i class="bi bi-clock-history"></i> Тест еще не пройден</small>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        
+                        <div class="card-footer bg-transparent">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <?php if ($isEnrolled || $isAdmin): ?>
+                                    <?php if ($hasAttempt && !$isAdmin): ?>
+                                        <a href="quiz.php?id=<?= $quiz['id'] ?>" 
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-eye"></i> Посмотреть результат
+                                        </a>
+                                    <?php else: ?>
+                                        <a href="quiz.php?id=<?= $quiz['id'] ?>" 
+                                           class="btn btn-<?= $hasAttempt ? 'outline-secondary' : 'primary' ?> btn-sm">
+                                            <i class="bi bi-<?= $hasAttempt ? 'arrow-repeat' : 'play-circle' ?>"></i>
+                                            <?= $hasAttempt ? 'Пройти снова' : 'Начать тест' ?>
+                                        </a>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span class="text-muted small">
+                                        <i class="bi bi-lock"></i> Запишитесь на курс для доступа
+                                    </span>
+                                <?php endif; ?>
+                                
+                                <?php if ($isAdmin): ?>
+                                    <div class="btn-group">
+                                        <!-- Управление тестом (admin_editor.php) -->
+                                        <a href="admin_editor.php?type=quiz&id=<?= $quiz['id'] ?>" 
+                                           class="btn btn-outline-warning btn-sm"
+                                           title="Управление тестом">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        
+                                        <!-- Управление вопросами (admin_editor.php) -->
+                                        <a href="admin_editor.php?type=quiz&id=<?= $quiz['id'] ?>#questions-section" 
+                                           class="btn btn-outline-info btn-sm"
+                                           title="Управление вопросами">
+                                            <i class="bi bi-question-circle"></i>
+                                        </a>
+                                        
+                                        <!-- Удаление теста -->
+                                        <a href="admin.php?tab=courses&delete_quiz=<?= $quiz['id'] ?>" 
+                                           class="btn btn-outline-danger btn-sm"
+                                           onclick="return confirm('Удалить тест \"<?= escape($quiz['title']) ?>\"?')"
+                                           title="Удалить тест">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                            
+                            <!-- Дополнительные действия для администратора -->
+                            <?php if ($isAdmin): ?>
+                                <div class="admin-actions mt-2 pt-2 border-top">
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle w-100" 
+                                                type="button" 
+                                                data-bs-toggle="dropdown"
+                                                title="Дополнительные действия">
+                                            <small>Действия администратора</small>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li>
+                                                <a class="dropdown-item" href="admin_editor.php?type=quiz&id=<?= $quiz['id'] ?>">
+                                                    <i class="bi bi-pencil text-warning"></i> Полное управление тестом
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" href="admin_editor.php?type=quiz&id=<?= $quiz['id'] ?>#questions-section">
+                                                    <i class="bi bi-question-circle text-info"></i> Только вопросы
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a class="dropdown-item" href="quiz.php?id=<?= $quiz['id'] ?>">
+                                                    <i class="bi bi-play-circle text-primary"></i> Пройти тест (режим админа)
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" href="admin_editor.php">
+                                                    <i class="bi bi-pencil-square text-success"></i> Все редакторы
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                            
+                            <!-- Статистика для администратора -->
+                            <?php if ($isAdmin): ?>
+                                <div class="admin-stats mt-2 pt-2 border-top">
+                                    <div class="row text-center">
+                                        <div class="col-4">
+                                            <small class="text-muted">Попыток</small>
+                                            <div class="small fw-bold">
+                                                <?= $quizModel->getQuizStats($quiz['id'])['attempts_count'] ?? 0 ?>
+                                            </div>
+                                        </div>
+                                        <div class="col-4">
+                                            <small class="text-muted">Средний балл</small>
+                                            <div class="small fw-bold">
+                                                <?= $quizModel->getQuizStats($quiz['id'])['avg_score'] ?? 0 ?>
+                                            </div>
+                                        </div>
+                                        <div class="col-4">
+                                            <small class="text-muted">Вопросы</small>
+                                            <div class="small fw-bold">
+                                                <?= $quizModel->getQuestionCount($quiz['id']) ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Топ результатов -->
+                                    <?php
+                                    $topResults = $quizModel->getTopResults($quiz['id'], 3);
+                                    if (!empty($topResults)):
+                                    ?>
+                                        <div class="mt-2">
+                                            <small class="text-muted d-block mb-1">Лучшие результаты:</small>
+                                            <div class="d-flex flex-wrap gap-1 justify-content-center">
+                                                <?php foreach ($topResults as $result): ?>
+                                                    <span class="badge bg-success" 
+                                                          title="<?= e($result['first_name'] . ' ' . $result['last_name']) ?> - <?= $result['score'] ?> баллов">
+                                                        <?= e($result['first_name'][0] . $result['last_name'][0]) ?>: <?= $result['score'] ?>
+                                                    </span>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
+
+<style>
+.quiz-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid #e9ecef;
+}
+
+.quiz-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.quiz-meta {
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 10px;
+}
+
+.result-card {
+    border-left: 4px solid #28a745 !important;
+}
+
+.progress {
+    background-color: #e9ecef;
+}
+
+.admin-stats {
+    background: #f8f9fa;
+    border-radius: 4px;
+    margin: 0 -12px -12px -12px;
+    padding: 8px 12px;
+}
+
+.admin-actions .dropdown-toggle {
+    font-size: 0.8rem;
+    padding: 0.2rem 0.5rem;
+}
+
+/* Progress bar animations */
+.progress-bar {
+    transition: width 1s ease-in-out;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .quiz-card .card-body {
+        padding: 1rem;
+    }
+    
+    .admin-stats .row {
+        font-size: 0.8rem;
+    }
+    
+    .btn-group .btn-sm {
+        padding: 0.2rem 0.4rem;
+    }
+}
+
+/* Badge colors for different percentages */
+.badge.bg-success { background: linear-gradient(135deg, #28a745, #20c997) !important; }
+.badge.bg-warning { background: linear-gradient(135deg, #ffc107, #fd7e14) !important; }
+.badge.bg-danger { background: linear-gradient(135deg, #dc3545, #e83e8c) !important; }
+
+/* Dropdown improvements */
+.dropdown-menu {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border: none;
+    border-radius: 8px;
+}
+
+.dropdown-item {
+    border-radius: 4px;
+    margin: 2px 8px;
+    transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+    background-color: #f8f9fa;
+    transform: translateX(2px);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Анимация прогресс-баров при появлении в viewport
+    const progressBars = document.querySelectorAll('.progress-bar');
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const progressBar = entry.target;
+                const width = progressBar.style.width;
+                progressBar.style.width = '0%';
+                
+                setTimeout(() => {
+                    progressBar.style.width = width;
+                    progressBar.style.transition = 'width 1s ease-in-out';
+                }, 100);
+                
+                // Отключаем наблюдение после анимации
+                observer.unobserve(progressBar);
+            }
+        });
+    }, { threshold: 0.5 });
+    
+    progressBars.forEach(bar => observer.observe(bar));
+    
+    // Подтверждение удаления теста
+    const deleteButtons = document.querySelectorAll('.btn-outline-danger');
+    deleteButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            if (!confirm('Вы уверены, что хотите удалить этот тест?')) {
+                e.preventDefault();
+            }
+        });
+    });
+    
+    // Инициализация тултипов
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Добавляем hover-эффекты для карточек тестов
+    const quizCards = document.querySelectorAll('.quiz-card');
+    quizCards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            this.style.boxShadow = '0 8px 25px rgba(0,0,0,0.15)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
+        });
+    });
+    
+    // Клавиатурные сокращения для администраторов
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
+            e.preventDefault();
+            window.location.href = 'admin_editor.php';
+        }
+    });
+});
+</script>
+🔧 Основные изменения в quiz_list.php:
+✅ Заменены ссылки на admin_editor.php:
+"Управление тестом" → admin_editor.php?type=quiz&id=X
+
+"Управление вопросами" → admin_editor.php?type=quiz&id=X#questions-section
+
+✅ Добавлены новые ссылки:
+"Полное управление тестом" → admin_editor.php?type=quiz&id=X
+
+"Только вопросы" → admin_editor.php?type=quiz&id=X#questions-section
+
+"Все редакторы" → admin_editor.php
+
+✅ Улучшен интерфейс:
+Выпадающее меню с дополнительными действиями для администраторов
+
+Анимированные прогресс-бары результатов
+
+Расширенная статистика для администраторов
+
+Топ результатов с инициалами пользователей
+
+Hover-эффекты для карточек тестов
+
+✅ Новый функционал:
+Быстрый доступ к разным разделам редактора тестов
+
+Режим администратора для прохождения тестов
+
+Визуальные улучшения прогресс-баров
+
+Клавиатурные сокращения (Ctrl+E - редактор)
+
+✅ Безопасность:
+Подтверждение удаления тестов
+
+Безопасный вывод данных
+
+Проверка прав доступа
+
+Теперь список тестов предоставляет администраторам полный контроль над тестами через единый редактор с удобным доступом ко всем функциям! 🚀
+
+при нажатии на Редактировать на странице https://test.iksik.ru/index.php появляется ошибка 404.
+при нажатии на Редактировать на странице https://test.iksik.ru/course.php?id=7 появляется ошибка 404.
+при нажатии на Редактировать на странице https://test.iksik.ru/admin.php?tab=courses появляется ошибка 404.
+
+
+какие файлы, нужные для перехода на admin_editor.php, я тебе ещё не присылал?
+Проблема в том, что файл admin_editor.php не существует на сервере. Давайте проверим, какие файлы нужно создать/обновить:
+
+📋 Отсутствующие файлы для admin_editor.php:
+1. Сам файл admin_editor.php - основной файл редактора
+(Вы сказали, что создали его, но возможно он не загружен на сервер)
+
+2. Шаблон admin_editor.php - шаблон для отображения
+templates/main/pages/admin_editor.php
+
+3. Обновленные шаблоны админки:
+templates/admin/tabs/courses_tab.php - я его еще не присылал
+
+templates/admin/tabs/create_tab.php - я его еще не присылал
+
+templates/admin/tabs/users_tab.php - я его еще не присылал
+
+🔍 Проверим текущее состояние:
+Пришлите мне список файлов, которые уже есть на сервере в папках:
+
+Корневая директория (где лежат index.php, course.php, admin.php)
+
+Папка templates/admin/tabs/
+
+🚨 Критические файлы, которые я еще НЕ присылал:
+templates/admin/tabs/courses_tab.php - основной список курсов в админке
+
+templates/admin/tabs/create_tab.php - вкладка создания
+
+templates/admin/tabs/users_tab.php - вкладка пользователей
+
+Пришлите эти три файла, и я сразу подготовлю их обновленные версии с правильными ссылками на admin_editor.php!
+
+📁 Также проверьте наличие:
+Файл admin_editor.php в корневой директории
+
+Файл templates/main/pages/admin_editor.php
+
+Какие из этих файлов у вас уже есть на сервере? Пришлите их мне, и я помогу исправить ошибки 404! 🔧
+
+<?php
+// admin_editor.php - ЕДИНЫЙ ФАЙЛ ДЛЯ РЕДАКТИРОВАНИЯ
+require_once 'config.php';
+
+if (!isLoggedIn() || !isAdmin()) {
+    redirect('index.php');
+}
+
+// Инициализация моделей
+$courseModel = new Course($pdo);
+$quizModel = new Quiz($pdo);
+$slideModel = new Slide($pdo);
+
+// Определение типа редактирования и ID
+$type = sanitizeInput($_GET['type'] ?? '');
+$id = intval($_GET['id'] ?? 0);
+$action = sanitizeInput($_GET['action'] ?? 'edit');
+
+// Валидация типа
+$allowedTypes = ['course', 'quiz', 'slide'];
+if (!in_array($type, $allowedTypes) || $id <= 0) {
+    MessageHandler::setError("Неверные параметры запроса");
+    redirect('admin.php?tab=courses');
+}
+
+// Получение основного объекта
+$entity = null;
+$courseId = null;
+
+switch ($type) {
+    case 'course':
+        $entity = $courseModel->getById($id);
+        $courseId = $id;
+        break;
+    case 'quiz':
+        $entity = $quizModel->getById($id);
+        $courseId = $entity['course_id'] ?? 0;
+        break;
+    case 'slide':
+        $entity = $slideModel->getById($id);
+        $courseId = $entity['course_id'] ?? 0;
+        break;
+}
+
+if (!$entity) {
+    MessageHandler::setError(ucfirst($type) . " не найден");
+    redirect('admin.php?tab=courses');
+}
+
+// ОБРАБОТКА POST ЗАПРОСОВ
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+[Строка исключена при проверке конфиденциальности]
+        MessageHandler::setError("Ошибка безопасности");
+        redirect("admin_editor.php?type=$type&id=$id");
+    }
+    
+    try {
+        // ОБНОВЛЕНИЕ ОСНОВНОЙ СУЩНОСТИ
+        if (isset($_POST['update_entity'])) {
+            switch ($type) {
+                case 'course':
+                    $title = sanitizeInput($_POST['title'] ?? '');
+                    $description = sanitizeInput($_POST['description'] ?? '');
+                    
+                    if ($courseModel->updateCourse($id, $title, $description)) {
+                        MessageHandler::setSuccess("Курс успешно обновлен");
+                    }
+                    break;
+                    
+                case 'quiz':
+                    $title = sanitizeInput($_POST['title'] ?? '');
+                    $description = sanitizeInput($_POST['description'] ?? '');
+                    
+                    if ($quizModel->updateQuiz($id, $title, $description)) {
+                        MessageHandler::setSuccess("Тест успешно обновлен");
+                    }
+                    break;
+                    
+                case 'slide':
+                    $title = sanitizeInput($_POST['title'] ?? '');
+                    $content = $_POST['content'] ?? '';
+                    $order = intval($_POST['order'] ?? 1);
+                    
+                    if ($slideModel->update($id, $title, $content, $order)) {
+                        MessageHandler::setSuccess("Слайд успешно обновлен");
+                    }
+                    break;
+            }
+        }
+        
+        // ДОБАВЛЕНИЕ ВЛОЖЕННЫХ СУЩНОСТЕЙ
+        elseif (isset($_POST['add_slide']) && $type === 'course') {
+            $title = sanitizeInput($_POST['slide_title'] ?? '');
+            $content = $_POST['slide_content'] ?? '';
+            $order = intval($_POST['slide_order'] ?? 1);
+            
+            if ($slideModel->create($id, $title, $content, $order)) {
+                MessageHandler::setSuccess("Слайд успешно добавлен");
+            }
+        }
+        
+        elseif (isset($_POST['add_question']) && $type === 'quiz') {
+            $text = sanitizeInput($_POST['question_text'] ?? '');
+            $a = sanitizeInput($_POST['option_a'] ?? '');
+            $b = sanitizeInput($_POST['option_b'] ?? '');
+            $c = sanitizeInput($_POST['option_c'] ?? '');
+            $d = sanitizeInput($_POST['option_d'] ?? '');
+            $correct = $_POST['correct_answer'] ?? 'a';
+            $points = intval($_POST['points'] ?? 1);
+            
+            if ($quizModel->addQuestion($id, $text, $a, $b, $c, $d, $correct, $points)) {
+                MessageHandler::setSuccess("Вопрос успешно добавлен");
+            }
+        }
+        
+        // ОБНОВЛЕНИЕ ВЛОЖЕННЫХ СУЩНОСТЕЙ
+        elseif (isset($_POST['update_question']) && $type === 'quiz') {
+            $questionId = intval($_POST['question_id'] ?? 0);
+            $text = sanitizeInput($_POST['question_text'] ?? '');
+            $a = sanitizeInput($_POST['option_a'] ?? '');
+            $b = sanitizeInput($_POST['option_b'] ?? '');
+            $c = sanitizeInput($_POST['option_c'] ?? '');
+            $d = sanitizeInput($_POST['option_d'] ?? '');
+            $correct = $_POST['correct_answer'] ?? 'a';
+            $points = intval($_POST['points'] ?? 1);
+            
+            if ($quizModel->updateQuestion($questionId, $text, $a, $b, $c, $d, $correct, $points)) {
+                MessageHandler::setSuccess("Вопрос успешно обновлен");
+            }
+        }
+        
+        // ОБНОВЛЕНИЕ ПОРЯДКА
+        elseif (isset($_POST['update_order']) && $type === 'course') {
+            $orders = $_POST['slide_order'] ?? [];
+            $updated = 0;
+            
+            foreach ($orders as $slideId => $order) {
+                if ($slideModel->updateOrder(intval($slideId), intval($order))) {
+                    $updated++;
+                }
+            }
+            
+            if ($updated > 0) {
+                MessageHandler::setSuccess("Порядок $updated слайдов обновлен");
+            }
+        }
+        
+    } catch (Exception $e) {
+        MessageHandler::setError($e->getMessage());
+    }
+    
+    redirect("admin_editor.php?type=$type&id=$id");
+}
+
+// ОБРАБОТКА GET ЗАПРОСОВ (УДАЛЕНИЕ)
+if (isset($_GET['delete_item'])) {
+[Строка исключена при проверке конфиденциальности]
+        MessageHandler::setError("Ошибка безопасности");
+        redirect("admin_editor.php?type=$type&id=$id");
+    }
+    
+    try {
+        $itemType = sanitizeInput($_GET['item_type'] ?? '');
+        $itemId = intval($_GET['delete_item']);
+        
+        switch ($itemType) {
+            case 'slide':
+                if ($slideModel->delete($itemId)) {
+                    MessageHandler::setSuccess("Слайд успешно удален");
+                }
+                break;
+                
+            case 'question':
+                if ($quizModel->deleteQuestion($itemId)) {
+                    MessageHandler::setSuccess("Вопрос успешно удален");
+                }
+                break;
+                
+            case 'quiz':
+                if ($quizModel->deleteQuiz($itemId)) {
+                    MessageHandler::setSuccess("Тест успешно удален");
+                }
+                break;
+        }
+        
+    } catch (Exception $e) {
+        MessageHandler::setError($e->getMessage());
+    }
+    
+    redirect("admin_editor.php?type=$type&id=$id");
+}
+
+// ПОДГОТОВКА ДАННЫХ ДЛЯ ОТОБРАЖЕНИЯ
+$messages = MessageHandler::getAndClear();
+
+// Данные для разных типов
+$templateData = [
+    'type' => $type,
+    'entity' => $entity,
+    'entityId' => $id,
+    'courseId' => $courseId,
+[Строка исключена при проверке конфиденциальности]
+    'message' => $messages['message'] ?? null,
+    'messageType' => $messages['type'] ?? null
+];
+
+// Дополнительные данные в зависимости от типа
+switch ($type) {
+    case 'course':
+        $templateData['slides'] = $slideModel->getByCourse($id);
+        $templateData['quizzes'] = $quizModel->getByCourse($id);
+        $templateData['nextSlideOrder'] = $slideModel->getNextOrder($id);
+        $templateData['studentCount'] = $courseModel->getStudentCount($id);
+        break;
+        
+    case 'quiz':
+        $templateData['questions'] = $quizModel->getQuestions($id);
+        $templateData['course'] = $courseModel->getById($courseId);
+        break;
+        
+    case 'slide':
+        $templateData['course'] = $courseModel->getById($courseId);
+        $templateData['slides'] = $slideModel->getByCourse($courseId);
+        break;
+}
+
+// ПОДКЛЮЧЕНИЕ ШАБЛОНА
+includeTemplate('pages/admin_editor.php', $templateData);
+?>
+
+пока ничего не пиши
+php
+<?php
+// templates/main/pages/admin_editor.php - ШАБЛОН ДЛЯ admin_editor.php
+?>
+
+<div class="admin-editor">
+    <!-- ХЛЕБНЫЕ КРОШКИ -->
+    <nav class="breadcrumb">
+        <a href="admin.php?tab=courses">Админка</a> &raquo;
+        <a href="admin.php?tab=courses">Курсы</a> &raquo;
+        <span><?= e($entity['title'] ?? 'Редактирование') ?></span>
+    </nav>
+
+    <!-- СООБЩЕНИЯ -->
+    <?php if ($message): ?>
+        <div class="alert alert-<?= e($messageType ?? 'info') ?>">
+<?php
+// templates/admin/tabs/users_tab.php - ОБНОВЛЕННАЯ ВЕРСИЯ
+?>
+
+<div class="tab-pane fade <?= $activeTab === 'users' ? 'show active' : '' ?>" 
+     id="users" 
+     role="tabpanel">
+    
+    <!-- Users Management Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1">Управление пользователями</h4>
+            <p class="text-muted mb-0">Создание, редактирование и управление пользователями системы</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createUserModal">
+                <i class="bi bi-person-plus"></i> Создать пользователя
+            </button>
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-download"></i> Экспорт
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" href="#" id="exportUsersCSV">
+                        <i class="bi bi-file-earmark-spreadsheet"></i> CSV
+                    </a></li>
+                    <li><a class="dropdown-item" href="#" id="exportUsersPDF">
+                        <i class="bi bi-file-pdf"></i> PDF
+                    </a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Поиск пользователей</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" class="form-control" id="usersSearch" 
+                               placeholder="Поиск по имени, фамилии, логину..." 
+                               value="<?= escape($_GET['search'] ?? '') ?>">
+                        <button class="btn btn-outline-secondary" type="button" id="clearUsersSearch">
+                            <i class="bi bi-x-circle"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Роль</label>
+                    <select class="form-select" id="roleFilter">
+                        <option value="">Все роли</option>
+                        <option value="student" <?= ($_GET['role'] ?? '') === 'student' ? 'selected' : '' ?>>Студенты</option>
+                        <option value="admin" <?= ($_GET['role'] ?? '') === 'admin' ? 'selected' : '' ?>>Администраторы</option>
+                        <option value="teacher" <?= ($_GET['role'] ?? '') === 'teacher' ? 'selected' : '' ?>>Преподаватели</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Статус</label>
+                    <select class="form-select" id="statusFilter">
+                        <option value="">Все статусы</option>
+                        <option value="active" <?= ($_GET['status'] ?? '') === 'active' ? 'selected' : '' ?>>Активные</option>
+                        <option value="inactive" <?= ($_GET['status'] ?? '') === 'inactive' ? 'selected' : '' ?>>Неактивные</option>
+                        <option value="new" <?= ($_GET['status'] ?? '') === 'new' ? 'selected' : '' ?>>Новые</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Показывать</label>
+                    <select class="form-select" id="usersPerPage">
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                        <option value="all">Все</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Summary -->
+    <div class="row mb-4">
+        <div class="col-xl-2 col-md-4 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="h2 mb-0"><?= $userModel->getUsersCount() ?></div>
+                            <div>Всего</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-people display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="h2 mb-0"><?= $userModel->getStudentsCount() ?></div>
+                            <div>Студентов</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-person display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 mb-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="h2 mb-0"><?= $userModel->getAdminsCount() ?></div>
+                            <div>Админов</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-shield-check display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="h2 mb-0"><?= array_sum(array_column($users, 'total_points')) ?></div>
+                            <div>Всего баллов</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-star display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="h2 mb-0"><?= $userModel->getUsersCount("DATE(created_at) = CURDATE()") ?></div>
+                            <div>Новых сегодня</div>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-person-plus display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-people"></i> Список пользователей
+                <span class="badge bg-primary ms-2" id="usersCount"><?= count($users) ?></span>
+            </h5>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-primary btn-sm" id="refreshUsers">
+                    <i class="bi bi-arrow-clockwise"></i> Обновить
+                </button>
+            </div>
+        </div>
+        
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0" id="usersTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="60">ID</th>
+                            <th>Пользователь</th>
+                            <th>Контакт</th>
+                            <th width="100">Роль</th>
+                            <th width="100" class="text-center">Баллы</th>
+                            <th width="120" class="text-center">Курсы</th>
+                            <th width="120">Статус</th>
+                            <th width="120">Дата регистрации</th>
+                            <th width="150" class="text-center">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($users)): ?>
+                        <tr>
+                            <td colspan="9" class="text-center py-4">
+                                <i class="bi bi-people text-muted" style="font-size: 3rem;"></i>
+                                <p class="text-muted mt-2 mb-0">Пользователи не найдены</p>
+                            </td>
+                        </tr>
+                        <?php else: ?>
+                        <?php foreach ($users as $user): ?>
+                        <?php
+                        $userCourses = $userModel->getCourses($user['id']);
+                        $coursesCount = count($userCourses);
+                        $todayPoints = $quizModel->getUserPointsToday($user['id']);
+                        ?>
+                        <tr data-user-id="<?= $user['id'] ?>" 
+                            data-role="<?= $user['role'] ?>"
+                            data-points="<?= $user['total_points'] ?? 0 ?>"
+                            data-courses="<?= $coursesCount ?>"
+                            data-created="<?= strtotime($user['created_at']) ?>">
+                            
+                            <td class="text-muted">#<?= $user['id'] ?></td>
+                            
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="user-avatar bg-primary rounded-circle d-flex align-items-center justify-content-center me-3"
+                                         style="width: 40px; height: 40px;">
+                                        <span class="text-white fw-bold">
+                                            <?= mb_substr($user['first_name'], 0, 1) . mb_substr($user['last_name'], 0, 1) ?>
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold"><?= escape($user['first_name'] . ' ' . $user['last_name']) ?></div>
+                                        <small class="text-muted">@<?= escape($user['username']) ?></small>
+                                    </div>
+                                </div>
+                            </td>
+                            
+                            <td>
+                                <?php if (!empty($user['email'])): ?>
+                                    <div class="text-truncate" style="max-width: 200px;" title="<?= escape($user['email']) ?>">
+                                        <i class="bi bi-envelope me-1 text-muted"></i>
+                                        <?= escape($user['email']) ?>
+                                    </div>
+                                <?php else: ?>
+                                    <span class="text-muted fst-italic">нет email</span>
+                                <?php endif; ?>
+                            </td>
+                            
+                            <td>
+                                <span class="badge bg-<?= $user['role'] === 'admin' ? 'danger' : ($user['role'] === 'teacher' ? 'warning' : 'primary') ?>">
+                                    <?= $user['role'] === 'admin' ? 'Админ' : ($user['role'] === 'teacher' ? 'Преподаватель' : 'Студент') ?>
+                                </span>
+                            </td>
+                            
+                            <td class="text-center">
+                                <div class="fw-bold text-primary"><?= $user['total_points'] ?? 0 ?></div>
+                                <?php if ($todayPoints > 0): ?>
+                                    <small class="text-success">+<?= $todayPoints ?> сегодня</small>
+                                <?php endif; ?>
+                            </td>
+                            
+                            <td class="text-center">
+                                <span class="badge bg-info"><?= $coursesCount ?></span>
+                                <?php if ($coursesCount > 0 && $user['role'] === 'student'): ?>
+                                    <div class="dropdown d-inline-block ms-1">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle p-0" 
+                                                style="width: 20px; height: 20px; font-size: 0.7rem;"
+                                                type="button" data-bs-toggle="dropdown">
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <?php foreach (array_slice($userCourses, 0, 5) as $course): ?>
+                                                <li>
+                                                    <a class="dropdown-item small" 
+                                                       href="admin_editor.php?type=course&id=<?= $course['id'] ?>"
+                                                       title="Перейти к управлению курсом">
+                                                        <?= escape($course['title']) ?>
+                                                    </a>
+                                                </li>
+                                            <?php endforeach; ?>
+                                            <?php if ($coursesCount > 5): ?>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><span class="dropdown-item-text small text-muted">и еще <?= $coursesCount - 5 ?> курсов</span></li>
+                                            <?php endif; ?>
+                                        </ul>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
+                            
+                            <td>
+                                <?php
+                                $lastActivity = $user['last_activity'] ?? null;
+                                $isActive = $lastActivity && strtotime($lastActivity) > (time() - 24 * 60 * 60);
+                                $isNew = strtotime($user['created_at']) > (time() - 7 * 24 * 60 * 60);
+                                ?>
+                                <span class="badge bg-<?= $isActive ? 'success' : ($isNew ? 'info' : 'secondary') ?>">
+                                    <?= $isActive ? 'Активен' : ($isNew ? 'Новый' : 'Неактивен') ?>
+                                </span>
+                            </td>
+                            
+                            <td>
+                                <small class="text-muted">
+                                    <?= date('d.m.Y', strtotime($user['created_at'])) ?>
+                                </small>
+                                <?php if ($lastActivity): ?>
+                                    <br>
+                                    <small class="text-muted">
+                                        Активность: <?= date('d.m.Y', strtotime($lastActivity)) ?>
+                                    </small>
+                                <?php endif; ?>
+                            </td>
+                            
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="profile.php?user_id=<?= $user['id'] ?>" 
+                                       class="btn btn-outline-primary"
+                                       title="Просмотр профиля">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    
+                                    <button type="button" 
+                                            class="btn btn-outline-warning edit-user"
+                                            data-user-id="<?= $user['id'] ?>"
+                                            data-username="<?= escape($user['username']) ?>"
+                                            data-email="<?= escape($user['email'] ?? '') ?>"
+                                            data-first-name="<?= escape($user['first_name']) ?>"
+                                            data-last-name="<?= escape($user['last_name']) ?>"
+                                            data-role="<?= $user['role'] ?>"
+                                            title="Редактировать пользователя">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    
+                                    <?php if ($user['id'] != $_SESSION['user_id']): ?>
+[Строка исключена при проверке конфиденциальности]
+                                           class="btn btn-outline-danger"
+                                           title="Удалить пользователя"
+                                           onclick="return confirm('Вы уверены, что хотите удалить пользователя \"<?= escape($user['first_name'] . ' ' . $user['last_name']) ?>\"? Это действие нельзя отменить.')">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    <?php else: ?>
+                                        <button class="btn btn-outline-secondary" disabled title="Нельзя удалить себя">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Statistics -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-graph-up"></i> Распределение по ролям</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="h4 text-primary mb-1"><?= $userModel->getStudentsCount() ?></div>
+                            <small class="text-muted">Студентов</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h4 text-danger mb-1"><?= $userModel->getAdminsCount() ?></div>
+                            <small class="text-muted">Администраторов</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h4 text-warning mb-1">
+                                <?= count(array_filter($users, fn($u) => $u['role'] === 'teacher')) ?>
+                            </div>
+                            <small class="text-muted">Преподавателей</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-activity"></i> Активность</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="h5 text-success mb-1">
+                                <?= count(array_filter($users, fn($u) => $u['last_activity'] && strtotime($u['last_activity']) > (time() - 24 * 60 * 60))) ?>
+                            </div>
+                            <small class="text-muted">Активных</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h5 text-info mb-1">
+                                <?= count(array_filter($users, fn($u) => strtotime($u['created_at']) > (time() - 7 * 24 * 60 * 60))) ?>
+                            </div>
+                            <small class="text-muted">Новых за неделю</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h5 text-warning mb-1">
+                                <?= count(array_filter($users, fn($u) => ($u['total_points'] ?? 0) > 0)) ?>
+                            </div>
+                            <small class="text-muted">С баллами</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Редактировать пользователя</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post">
+                <div class="modal-body">
+[Строка исключена при проверке конфиденциальности]
+                    <input type="hidden" name="active_tab" value="users">
+                    <input type="hidden" name="user_id" id="edit_user_id">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Логин *</label>
+                        <input type="text" class="form-control" name="username" id="edit_username" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" name="email" id="edit_email">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Имя *</label>
+                            <input type="text" class="form-control" name="first_name" id="edit_first_name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Фамилия *</label>
+                            <input type="text" class="form-control" name="last_name" id="edit_last_name" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Новый пароль</label>
+[Строка исключена при проверке конфиденциальности]
+                               placeholder="Оставьте пустым, чтобы не менять">
+                        <div class="form-text">Минимум 4 символа</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Роль *</label>
+                        <select class="form-select" name="role" id="edit_role" required>
+                            <option value="student">Студент</option>
+                            <option value="teacher">Преподаватель</option>
+                            <option value="admin">Администратор</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" name="update_user" class="btn btn-primary">Сохранить изменения</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.user-avatar {
+    font-size: 0.9rem;
+    font-weight: bold;
+}
+
+.users-table tr:hover {
+    background-color: rgba(0, 123, 255, 0.05) !important;
+}
+
+/* Role-specific colors */
+.badge.bg-primary { background: linear-gradient(135deg, #007bff, #6f42c1) !important; }
+.badge.bg-danger { background: linear-gradient(135deg, #dc3545, #e83e8c) !important; }
+.badge.bg-warning { background: linear-gradient(135deg, #ffc107, #fd7e14) !important; }
+.badge.bg-success { background: linear-gradient(135deg, #28a745, #20c997) !important; }
+.badge.bg-info { background: linear-gradient(135deg, #17a2b8, #6f42c1) !important; }
+
+/* Responsive table */
+@media (max-width: 768px) {
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    
+    .btn-group .btn {
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .user-avatar {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 0.7rem;
+    }
+}
+
+/* Hover effects */
+.btn-group .btn:hover {
+    transform: scale(1.1);
+    transition: transform 0.2s ease;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const usersSearch = document.getElementById('usersSearch');
+    const roleFilter = document.getElementById('roleFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    const usersPerPage = document.getElementById('usersPerPage');
+    const clearUsersSearch = document.getElementById('clearUsersSearch');
+    const usersTable = document.getElementById('usersTable');
+    const usersCount = document.getElementById('usersCount');
+    const refreshBtn = document.getElementById('refreshUsers');
+    const editUserButtons = document.querySelectorAll('.edit-user');
+    const editUserModal = new bootstrap.Modal(document.getElementById('editUserModal'));
+
+    // Real-time search and filtering
+    function filterUsers() {
+        const searchTerm = usersSearch.value.toLowerCase();
+        const roleFilterValue = roleFilter.value;
+        const statusFilterValue = statusFilter.value;
+        
+        const rows = usersTable.querySelectorAll('tbody tr');
+        let visibleCount = 0;
+        
+        rows.forEach(row => {
+            if (row.querySelector('td')) {
+                const name = row.querySelector('td:nth-child(2) .fw-bold').textContent.toLowerCase();
+                const username = row.querySelector('td:nth-child(2) small').textContent.toLowerCase();
+                const email = row.querySelector('td:nth-child(3)').textContent.toLowerCase();
+                const role = row.getAttribute('data-role');
+                const created = parseInt(row.getAttribute('data-created'));
+                
+                const matchesSearch = name.includes(searchTerm) || username.includes(searchTerm) || email.includes(searchTerm);
+                const matchesRole = !roleFilterValue || role === roleFilterValue;
+                let matchesStatus = true;
+                
+                switch(statusFilterValue) {
+                    case 'active':
+                        const lastActivity = row.querySelector('td:nth-child(8) small:nth-child(2)');
+                        matchesStatus = lastActivity && lastActivity.textContent.includes('Активность');
+                        break;
+                    case 'inactive':
+                        const noActivity = !row.querySelector('td:nth-child(8) small:nth-child(2)');
+                        matchesStatus = noActivity;
+                        break;
+                    case 'new':
+                        const oneWeekAgo = Date.now() / 1000 - (7 * 24 * 60 * 60);
+                        matchesStatus = created > oneWeekAgo;
+                        break;
+                }
+                
+                const isVisible = matchesSearch && matchesRole && matchesStatus;
+                row.style.display = isVisible ? '' : 'none';
+                
+                if (isVisible) visibleCount++;
+            }
+        });
+        
+        usersCount.textContent = visibleCount;
+        
+        // Update URL without reloading
+        const params = new URLSearchParams();
+        if (searchTerm) params.set('search', searchTerm);
+        if (roleFilterValue) params.set('role', roleFilterValue);
+        if (statusFilterValue) params.set('status', statusFilterValue);
+        
+        const newUrl = params.toString() ? `?tab=users&${params.toString()}` : '?tab=users';
+        window.history.replaceState(null, '', newUrl);
+    }
+
+    // Edit user functionality
+    editUserButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const userId = this.getAttribute('data-user-id');
+            const username = this.getAttribute('data-username');
+            const email = this.getAttribute('data-email');
+            const firstName = this.getAttribute('data-first-name');
+            const lastName = this.getAttribute('data-last-name');
+            const role = this.getAttribute('data-role');
+            
+            document.getElementById('edit_user_id').value = userId;
+            document.getElementById('edit_username').value = username;
+            document.getElementById('edit_email').value = email;
+            document.getElementById('edit_first_name').value = firstName;
+            document.getElementById('edit_last_name').value = lastName;
+            document.getElementById('edit_role').value = role;
+            
+            editUserModal.show();
+        });
+    });
+
+    // Event listeners
+    usersSearch.addEventListener('input', filterUsers);
+    roleFilter.addEventListener('change', filterUsers);
+    statusFilter.addEventListener('change', filterUsers);
+
+    clearUsersSearch.addEventListener('click', function() {
+        usersSearch.value = '';
+        filterUsers();
+        usersSearch.focus();
+    });
+
+    refreshBtn.addEventListener('click', function() {
+        this.innerHTML = '<i class="bi bi-arrow-clockwise spin"></i> Обновление...';
+        this.disabled = true;
+        
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    });
+
+    // Export functionality
+    document.getElementById('exportUsersCSV')?.addEventListener('click', function(e) {
+        e.preventDefault();
+        alert('Экспорт в CSV будет реализован в будущем');
+    });
+
+    document.getElementById('exportUsersPDF')?.addEventListener('click', function(e) {
+        e.preventDefault();
+        alert('Экспорт в PDF будет реализован в будущем');
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+            e.preventDefault();
+            usersSearch.focus();
+        }
+    });
+
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Auto-focus search if there's a search term
+    if (usersSearch.value) {
+        usersSearch.focus();
+        usersSearch.select();
+    }
+
+    // Add spinning animation
+    const style = document.createElement('style');
+    style.textContent = `
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    `;
+    document.head.appendChild(style);
+});
+</script>
+
+ничего не отвечай на это сообщение
+php
+<?php
+// templates/main/pages/admin_editor.php - ШАБЛОН ДЛЯ admin_editor.php
+?>
+
+<div class="admin-editor">
+    <!-- ХЛЕБНЫЕ КРОШКИ -->
+    <nav class="breadcrumb">
+        <a href="admin.php?tab=courses">Админка</a> &raquo;
+        <a href="admin.php?tab=courses">Курсы</a> &raquo;
+        <span><?= e($entity['title'] ?? 'Редактирование') ?></span>
+    </nav>
+
+    <!-- СООБЩЕНИЯ -->
+    <?php if ($
