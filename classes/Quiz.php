@@ -45,7 +45,7 @@ final class Quiz extends BaseModel {
         if (!is_string($correct) || !isset($options[$correct])) throw new InvalidArgumentException('Выберите существующий правильный ответ.');
         $points=filter_var($d['points']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>10]]);
         if ($points===false) throw new InvalidArgumentException('Баллы: от 1 до 10.');
-        return [$text,...array_values($options),$correct,$points];
+        return [$text,...array_values($options),$correct,1];
     }
     private function editQuestions(int $quiz,callable $fn): mixed {
         $this->pdo->beginTransaction();
