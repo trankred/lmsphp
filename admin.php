@@ -8,6 +8,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     Security::requirePost();
     try {
         switch ($_POST['action']??'') {
+            case 'delete_user': (new DeleteService($pdo))->remove('user',(int)$_POST['id'],(int)$_SESSION['user_id']); break;
+            case 'delete_course': (new DeleteService($pdo))->remove('course',(int)$_POST['id'],(int)$_SESSION['user_id']); break;
             case 'create_user': $u->createUser($_POST); break;
             case 'update_user': $u->updateUser((int)$_POST['id'],$_POST); break;
             case 'create_course': $c->createCourse((string)$_POST['title'],(string)($_POST['description']??''),(int)$_SESSION['user_id']); break;
