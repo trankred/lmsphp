@@ -16,6 +16,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         $action=$_POST['action']??''; $title=(string)($_POST['title']??''); $description=(string)($_POST['description']??'');
         if ($type==='course') {
             switch ($action) {
+                case 'upload_cover': (new CourseCover($pdo))->upload($id,$_FILES['cover']??[]); break;
+                case 'remove_cover': (new CourseCover($pdo))->remove($id); break;
                 case 'update': $c->updateCourse($id,$title,$description); break;
                 case 'add_quiz': $q->createQuiz($id,$title,$description,(int)$_SESSION['user_id']); break;
                 case 'add_slide': $s->createSlide($id,$title,(string)($_POST['content']??'')); break;
@@ -40,4 +42,4 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     catch (PDOException $e) { error_log('Editor SQL error: '.$e->getCode()); MessageHandler::setError('Ошибка базы данных.'); }
     redirect('admin_editor.php?type='.$type.'&id='.$id);
 }
-includeTemplate('pages/admin_editor.php',compact('type','id','item')+['slides'=>$type==='course'?$s->getByCourse($id):[],'quizzes'=>$type==='course'?$q->getByCourse($id):[],'students'=>$type==='course'?(new User($pdo))->getStudents():[],'questions'=>$type==='quiz'?$q->getQuestions($id,true):[],'flash'=>MessageHandler::getAndClear()]);
+includeTemplate('pages/admin_editor.php',compact('type','id','item')+['hasCover'=>$type==='course'&&in_array($id,(new CourseCover($pdo))->ids(),true),'slides'=>$type==='course'?$s->getByCourse($id):[],'quizzes'=>$type==='course'?$q->getByCourse($id):[],'students'=>$type==='course'?(new User($pdo))->getStudents():[],'questions'=>$type==='quiz'?$q->getQuestions($id,true):[],'flash'=>MessageHandler::getAndClear()]);
