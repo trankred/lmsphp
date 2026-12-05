@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         } else {
             switch ($action) {
                 case 'update': $q->updateQuiz($id,$title,$description); break;
+                case 'delete_quiz': (new DeleteService($pdo))->remove('quiz',$id,(int)$_SESSION['user_id']); redirect('admin_editor.php?type=course&id='.$item['course_id']); break;
                 case 'add_question': $q->addQuestion($id,$_POST); break;
                 case 'update_question': $q->updateQuestion($id,(int)$_POST['question_id'],$_POST); break;
                 case 'delete_question': $q->deleteQuestion($id,(int)$_POST['question_id']); break;
