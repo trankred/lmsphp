@@ -1,0 +1,4 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= e($pageTitle??SITE_NAME) ?></title><link rel="stylesheet" href="<?= e(url('templates/main/style.css')) ?>"></head><body>
+<?php if(isLoggedIn()): ?><nav><a href="<?= e(url('index.php')) ?>">LMS Platform</a><a href="<?= e(url('index.php')) ?>">Главная</a><?php if(isAdmin()): ?><a href="<?= e(url('admin.php')) ?>">Админка</a><?php endif; ?><a href="<?= e(url('profile.php')) ?>">Профиль</a><form method="post" action="<?= e(url('logout.php')) ?>"><input type="hidden" name="csrf_token" value="<?= e(generateCSRFToken()) ?>"><button>Выйти</button></form></nav><?php endif; ?>
+<main><?php if(!empty($flash['message'])): ?><p class="notice" role="status"><?= e($flash['message']) ?></p><?php endif; ?>
