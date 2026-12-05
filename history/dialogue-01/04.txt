@@ -1,0 +1,3929 @@
+Source: Вставленный текст(20261204-202446).txt
+Upload date: unknown
+Historical transcript; potentially sensitive configuration lines redacted.
+
+пришли header.php
+php
+<?php
+// templates/main/header.php
+?>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= isset($pageTitle) ? escape($pageTitle) . ' - ' : '' ?><?= SITE_NAME ?></title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-bg: #f8f9fa;
+            --dark-bg: #343a40;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .main-container {
+            min-height: calc(100vh - 120px);
+            padding-top: 20px;
+        }
+        
+        .card {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border: none;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            border: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 6px;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            transform: translateY(-1px);
+        }
+        
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .nav-tabs .nav-link {
+            color: var(--secondary-color);
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .table th {
+            background-color: var(--light-bg);
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .badge {
+            font-size: 0.8em;
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+        
+        .progress {
+            height: 8px;
+            border-radius: 10px;
+        }
+        
+        .sidebar {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .sidebar .nav-link {
+            color: var(--secondary-color);
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+        }
+        
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+        
+        .slide-navigation {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .slide-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--primary-color);
+            background: white;
+            color: var(--primary-color);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .slide-btn:hover,
+        .slide-btn.active {
+            background: var(--primary-color);
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .editor-toolbar {
+            background: var(--light-bg);
+            padding: 10px;
+            border: 1px solid #dee2e6;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .editor-toolbar button {
+            margin: 2px;
+            padding: 6px 12px;
+            border: 1px solid #ccc;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .editor-toolbar button:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .editor-content {
+            border: 1px solid #dee2e6;
+            border-radius: 0 0 8px 8px;
+            min-height: 200px;
+            padding: 15px;
+            background: white;
+        }
+        
+        .question-item {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: var(--light-bg);
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0;
+        }
+        
+        .stats-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        footer {
+            background: var(--secondary-color);
+            color: white;
+            padding: 20px 0;
+            margin-top: 40px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-container {
+                padding-top: 10px;
+            }
+            
+            .card {
+                margin-bottom: 15px;
+            }
+            
+            .table-responsive {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="<?= SITE_URL ?>">
+                <i class="bi bi-mortarboard-fill"></i> <?= SITE_NAME ?>
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.php">
+                            <i class="bi bi-house"></i> Главная
+                        </a>
+                    </li>
+                    <?php if (isAdmin()): ?>
+                    <li class="nav-item">
+                        <a class="nav-link" href="admin.php">
+                            <i class="bi bi-gear"></i> Админка
+                        </a>
+                    </li>
+                    <?php endif; ?>
+                </ul>
+                
+                <ul class="navbar-nav">
+                    <?php if (isLoggedIn()): ?>
+                    <li class="nav-item">
+                        <a class="nav-link" href="profile.php">
+                            <i class="bi bi-person"></i> Профиль
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="logout.php">
+                            <i class="bi bi-box-arrow-right"></i> Выйти
+                        </a>
+                    </li>
+                    <?php else: ?>
+                    <li class="nav-item">
+                        <a class="nav-link" href="login.php">
+                            <i class="bi bi-box-arrow-in-right"></i> Войти
+                        </a>
+                    </li>
+                    <?php endif; ?>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        <div class="container">
+            <?php if (isset($message) && $message): ?>
+            <div class="alert alert-<?= $messageType === 'error' ? 'danger' : ($messageType === 'success' ? 'success' : 'info') ?> alert-dismissible fade show mt-3">
+                <?= escape($message) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <?php endif; ?>
+пришли footer.php
+php
+<?php
+// templates/main/footer.php
+?>
+        </div><!-- /.container -->
+    </div><!-- /.main-container -->
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white mt-5">
+        <div class="container py-4">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="bi bi-mortarboard-fill"></i> <?= SITE_NAME ?></h5>
+                    <p class="mb-0">Система управления обучением. Разработано для эффективного образовательного процесса.</p>
+                </div>
+                <div class="col-md-3">
+                    <h6>Навигация</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="index.php" class="text-white text-decoration-none">Главная</a></li>
+                        <?php if (isAdmin()): ?>
+                        <li><a href="admin.php" class="text-white text-decoration-none">Админка</a></li>
+                        <?php endif; ?>
+                        <?php if (isLoggedIn()): ?>
+                        <li><a href="profile.php" class="text-white text-decoration-none">Профиль</a></li>
+                        <?php endif; ?>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h6>Система</h6>
+                    <ul class="list-unstyled">
+                        <?php if (isLoggedIn()): ?>
+                        <li class="text-muted">Вы вошли как: <?= escape($_SESSION['first_name'] . ' ' . $_SESSION['last_name']) ?></li>
+                        <li><a href="logout.php" class="text-white text-decoration-none">Выйти</a></li>
+                        <?php else: ?>
+                        <li><a href="login.php" class="text-white text-decoration-none">Войти в систему</a></li>
+                        <?php endif; ?>
+                    </ul>
+                </div>
+            </div>
+            <hr class="my-4">
+            <div class="row">
+                <div class="col-md-6">
+                    <small>&copy; <?= date('Y') ?> <?= SITE_NAME ?>. Все права защищены.</small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <small>Версия 1.0</small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script>
+    // Общие функции JavaScript
+    document.addEventListener('DOMContentLoaded', function() {
+        // Автоматическое скрытие alert сообщений через 5 секунд
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(alert => {
+            setTimeout(() => {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            }, 5000);
+        });
+
+        // Подтверждение удаления
+        const deleteButtons = document.querySelectorAll('[data-confirm]');
+        deleteButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                if (!confirm(this.getAttribute('data-confirm'))) {
+                    e.preventDefault();
+                }
+            });
+        });
+
+        // Плавная прокрутка для якорей
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Динамическое обновление счетчиков символов для textarea
+        const textareas = document.querySelectorAll('textarea[data-max-length]');
+        textareas.forEach(textarea => {
+            const maxLength = textarea.getAttribute('data-max-length');
+            const counter = document.createElement('div');
+            counter.className = 'form-text text-end';
+            counter.textContent = `0/${maxLength}`;
+            textarea.parentNode.appendChild(counter);
+
+            textarea.addEventListener('input', function() {
+                const currentLength = this.value.length;
+                counter.textContent = `${currentLength}/${maxLength}`;
+                
+                if (currentLength > maxLength) {
+                    counter.classList.add('text-danger');
+                } else {
+                    counter.classList.remove('text-danger');
+                }
+            });
+        });
+    });
+
+    // Функции для визуального редактора
+    function formatText(command, value = null) {
+        const editor = document.activeElement;
+        if (editor && editor.isContentEditable) {
+            document.execCommand(command, false, value);
+            editor.focus();
+        }
+    }
+
+    function updateHiddenInput(editorId, hiddenId) {
+        const editor = document.getElementById(editorId);
+        const hidden = document.getElementById(hiddenId);
+        if (editor && hidden) {
+            hidden.value = editor.innerHTML;
+        }
+    }
+
+    function initializeEditor(editorId, hiddenId) {
+        const editor = document.getElementById(editorId);
+        const hidden = document.getElementById(hiddenId);
+        
+        if (editor && hidden) {
+            editor.addEventListener('input', function() {
+                updateHiddenInput(editorId, hiddenId);
+            });
+            
+            editor.addEventListener('blur', function() {
+                updateHiddenInput(editorId, hiddenId);
+            });
+            
+            // Устанавливаем начальное значение
+            updateHiddenInput(editorId, hiddenId);
+        }
+    }
+
+    // Функции для управления порядком элементов
+    function moveItemUp(button, itemType) {
+        const item = button.closest('.sortable-item');
+        const prevItem = item.previousElementSibling;
+        
+        if (prevItem && prevItem.classList.contains('sortable-item')) {
+            item.parentNode.insertBefore(item, prevItem);
+            updateItemOrders(itemType);
+        }
+    }
+
+    function moveItemDown(button, itemType) {
+        const item = button.closest('.sortable-item');
+        const nextItem = item.nextElementSibling;
+        
+        if (nextItem && nextItem.classList.contains('sortable-item')) {
+            item.parentNode.insertBefore(nextItem, item);
+            updateItemOrders(itemType);
+        }
+    }
+
+    function updateItemOrders(itemType) {
+        const items = document.querySelectorAll(`.${itemType}-item`);
+        items.forEach((item, index) => {
+            const orderInput = item.querySelector(`input[name="${itemType}_order[]"]`);
+            if (orderInput) {
+                orderInput.value = index + 1;
+            }
+        });
+    }
+
+    // Функции для работы с формами
+    function validateForm(formId) {
+        const form = document.getElementById(formId);
+        if (!form) return true;
+
+        const requiredFields = form.querySelectorAll('[required]');
+        let isValid = true;
+
+        requiredFields.forEach(field => {
+            if (!field.value.trim()) {
+                field.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                field.classList.remove('is-invalid');
+            }
+        });
+
+        return isValid;
+    }
+
+    function showLoading(button, text = 'Загрузка...') {
+        const originalText = button.innerHTML;
+        button.innerHTML = `
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            ${text}
+        `;
+        button.disabled = true;
+        
+        return function() {
+            button.innerHTML = originalText;
+            button.disabled = false;
+        };
+    }
+
+    // Утилиты для работы с API
+    async function makeRequest(url, options = {}) {
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                },
+                ...options
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            return await response.json();
+        } catch (error) {
+            console.error('Request failed:', error);
+            throw error;
+        }
+    }
+
+    // Функции для работы с модальными окнами
+    function showModal(modalId) {
+        const modal = new bootstrap.Modal(document.getElementById(modalId));
+        modal.show();
+    }
+
+    function hideModal(modalId) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById(modalId));
+        if (modal) {
+            modal.hide();
+        }
+    }
+
+    // Функции для работы с таблицами
+    function sortTable(tableId, columnIndex, isNumeric = false) {
+        const table = document.getElementById(tableId);
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        
+        const isAscending = !table.dataset.sortAscending || table.dataset.sortAscending === 'false';
+        
+        rows.sort((a, b) => {
+            const aValue = a.cells[columnIndex].textContent.trim();
+            const bValue = b.cells[columnIndex].textContent.trim();
+            
+            if (isNumeric) {
+                const aNum = parseFloat(aValue) || 0;
+                const bNum = parseFloat(bValue) || 0;
+                return isAscending ? aNum - bNum : bNum - aNum;
+            } else {
+                return isAscending ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+            }
+        });
+        
+        // Удаляем существующие строки
+        while (tbody.firstChild) {
+            tbody.removeChild(tbody.firstChild);
+        }
+        
+        // Добавляем отсортированные строки
+        rows.forEach(row => tbody.appendChild(row));
+        
+        // Обновляем индикатор сортировки
+        table.dataset.sortAscending = isAscending;
+        
+        // Обновляем заголовки
+        const headers = table.querySelectorAll('th');
+        headers.forEach((header, index) => {
+            header.classList.remove('sort-asc', 'sort-desc');
+            if (index === columnIndex) {
+                header.classList.add(isAscending ? 'sort-asc' : 'sort-desc');
+            }
+        });
+    }
+    </script>
+</body>
+</html>
+пришли navigation.php
+php
+<?php
+// templates/main/navigation.php
+?>
+<!-- Navigation Component -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="<?= SITE_URL ?>">
+            <i class="bi bi-mortarboard-fill"></i> <?= SITE_NAME ?>
+        </a>
+        
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="mainNavbar">
+            <!-- Left Navigation -->
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link <?= basename($_SERVER['PHP_SELF']) === 'index.php' ? 'active' : '' ?>" 
+                       href="index.php">
+                        <i class="bi bi-house"></i> Главная
+                    </a>
+                </li>
+                
+                <?php if (isLoggedIn()): ?>
+                <!-- Courses Dropdown -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-journals"></i> Курсы
+                    </a>
+                    <ul class="dropdown-menu">
+                        <?php
+                        $courseModel = new Course($pdo);
+                        $userCourses = [];
+                        
+                        if (isAdmin()) {
+                            $userCourses = $courseModel->getAll();
+                        } else {
+                            $userCourses = $courseModel->getCoursesByStudent($_SESSION['user_id']);
+                        }
+                        
+                        if (!empty($userCourses)):
+                            foreach ($userCourses as $course):
+                        ?>
+                        <li>
+                            <a class="dropdown-item" href="course.php?id=<?= $course['id'] ?>">
+                                <?= escape($course['title']) ?>
+                                <?php if (isAdmin()): ?>
+                                <small class="text-muted">(<?= $course['student_count'] ?? 0 ?> студентов)</small>
+                                <?php endif; ?>
+                            </a>
+                        </li>
+                        <?php endforeach; ?>
+                        <li><hr class="dropdown-divider"></li>
+                        <?php endif; ?>
+                        
+                        <?php if (isAdmin()): ?>
+                        <li>
+                            <a class="dropdown-item text-success" href="admin.php?tab=courses">
+                                <i class="bi bi-plus-circle"></i> Управление курсами
+                            </a>
+                        </li>
+                        <?php endif; ?>
+                    </ul>
+                </li>
+                <?php endif; ?>
+                
+                <?php if (isAdmin()): ?>
+                <li class="nav-item">
+                    <a class="nav-link <?= basename($_SERVER['PHP_SELF']) === 'admin.php' ? 'active' : '' ?>" 
+                       href="admin.php">
+                        <i class="bi bi-gear"></i> Админка
+                    </a>
+                </li>
+                <?php endif; ?>
+            </ul>
+            
+            <!-- Right Navigation -->
+            <ul class="navbar-nav">
+                <?php if (isLoggedIn()): ?>
+                <!-- User Dropdown -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle"></i> 
+                        <?= escape($_SESSION['first_name'] . ' ' . $_SESSION['last_name']) ?>
+                        <?php if (isAdmin()): ?>
+                        <span class="badge bg-danger ms-1">Admin</span>
+                        <?php else: ?>
+                        <span class="badge bg-primary ms-1">Student</span>
+                        <?php endif; ?>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" href="profile.php">
+                                <i class="bi bi-person"></i> Мой профиль
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="profile.php#results">
+                                <i class="bi bi-graph-up"></i> Мои результаты
+                            </a>
+                        </li>
+                        
+                        <?php if (isAdmin()): ?>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-warning" href="admin.php?tab=create">
+                                <i class="bi bi-plus-circle"></i> Создать
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item text-info" href="admin.php?tab=users">
+                                <i class="bi bi-people"></i> Пользователи
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item text-info" href="admin.php?tab=courses">
+                                <i class="bi bi-journals"></i> Курсы
+                            </a>
+                        </li>
+                        <?php endif; ?>
+                        
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-danger" href="logout.php">
+                                <i class="bi bi-box-arrow-right"></i> Выйти
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                
+                <!-- Notifications (placeholder) -->
+                <li class="nav-item">
+                    <a class="nav-link position-relative" href="#" title="Уведомления">
+                        <i class="bi bi-bell"></i>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            0
+                        </span>
+                    </a>
+                </li>
+                
+                <?php else: ?>
+                <!-- Guest Navigation -->
+                <li class="nav-item">
+                    <a class="nav-link <?= basename($_SERVER['PHP_SELF']) === 'login.php' ? 'active' : '' ?>" 
+                       href="login.php">
+                        <i class="bi bi-box-arrow-in-right"></i> Войти
+                    </a>
+                </li>
+                <?php endif; ?>
+            </ul>
+            
+            <!-- Search Form -->
+            <?php if (isLoggedIn() && basename($_SERVER['PHP_SELF']) === 'index.php'): ?>
+            <form class="d-flex ms-3" method="get" action="index.php">
+                <div class="input-group">
+                    <input type="text" class="form-control" placeholder="Поиск курсов..." name="search" 
+                           value="<?= escape($_GET['search'] ?? '') ?>">
+                    <button class="btn btn-outline-light" type="submit">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </form>
+            <?php endif; ?>
+        </div>
+    </div>
+</nav>
+
+<!-- Breadcrumbs -->
+<?php if (isLoggedIn() && basename($_SERVER['PHP_SELF']) !== 'index.php'): ?>
+<div class="bg-light border-bottom">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="py-2">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item">
+                    <a href="index.php" class="text-decoration-none">
+                        <i class="bi bi-house"></i> Главная
+                    </a>
+                </li>
+                
+                <?php
+                $currentPage = basename($_SERVER['PHP_SELF']);
+                $pageTitles = [
+                    'profile.php' => 'Мой профиль',
+                    'course.php' => 'Курс',
+                    'quiz.php' => 'Тест',
+                    'admin.php' => 'Админ-панель',
+                    'edit_course.php' => 'Редактирование курса',
+                    'edit_quiz.php' => 'Редактирование теста',
+                    'edit_slides.php' => 'Управление слайдами'
+                ];
+                
+                if (isset($pageTitles[$currentPage])):
+                    $title = $pageTitles[$currentPage];
+                    
+                    // Для страниц с динамическими названиями
+                    if ($currentPage === 'course.php' && isset($course)):
+                        $title = escape($course['title']);
+                    elseif ($currentPage === 'quiz.php' && isset($quiz)):
+                        $title = 'Тест: ' . escape($quiz['title']);
+                    elseif ($currentPage === 'edit_course.php' && isset($course)):
+                        $title = 'Редактирование: ' . escape($course['title']);
+                    elseif ($currentPage === 'edit_quiz.php' && isset($quiz)):
+                        $title = 'Редактирование: ' . escape($quiz['title']);
+                    endif;
+                ?>
+                <li class="breadcrumb-item active" aria-current="page">
+                    <?= $title ?>
+                </li>
+                <?php endif; ?>
+            </ol>
+        </nav>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Quick Stats Bar (for Admin) -->
+<?php if (isAdmin() && basename($_SERVER['PHP_SELF']) === 'index.php'): ?>
+<?php
+$userModel = new User($pdo);
+$courseModel = new Course($pdo);
+$quizModel = new Quiz($pdo);
+
+$usersCount = $userModel->getUsersCount();
+$studentsCount = $userModel->getStudentsCount();
+$coursesCount = $courseModel->getCoursesCount();
+$quizzesCount = $quizModel->getQuizzesCount();
+?>
+<div class="bg-primary text-white">
+    <div class="container">
+        <div class="row py-2">
+            <div class="col-md-3 text-center">
+                <small class="d-block fw-bold"><?= $usersCount ?></small>
+                <small>Пользователей</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <small class="d-block fw-bold"><?= $studentsCount ?></small>
+                <small>Студентов</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <small class="d-block fw-bold"><?= $coursesCount ?></small>
+                <small>Курсов</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <small class="d-block fw-bold"><?= $quizzesCount ?></small>
+                <small>Тестов</small>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+пришли файл /main/style.css
+css
+/* templates/main/style.css */
+
+/* CSS Variables */
+:root {
+    --primary-color: #3498db;
+    --primary-dark: #2980b9;
+    --secondary-color: #2c3e50;
+    --secondary-light: #34495e;
+    --success-color: #27ae60;
+    --success-light: #2ecc71;
+    --warning-color: #f39c12;
+    --warning-light: #f1c40f;
+    --danger-color: #e74c3c;
+    --danger-light: #e67e22;
+    --info-color: #17a2b8;
+    --light-bg: #f8f9fa;
+    --light-border: #dee2e6;
+    --dark-bg: #343a40;
+    --dark-text: #2c3e50;
+    --gray-text: #6c757d;
+    --white: #ffffff;
+    --shadow: 0 2px 10px rgba(0,0,0,0.1);
+    --shadow-lg: 0 5px 20px rgba(0,0,0,0.15);
+    --border-radius: 10px;
+    --border-radius-sm: 6px;
+    --transition: all 0.3s ease;
+}
+
+/* Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    color: var(--dark-text);
+    background-color: #f5f5f5;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: 1rem;
+}
+
+h1 { font-size: 2.5rem; }
+h2 { font-size: 2rem; }
+h3 { font-size: 1.75rem; }
+h4 { font-size: 1.5rem; }
+h5 { font-size: 1.25rem; }
+h6 { font-size: 1rem; }
+
+.lead {
+    font-size: 1.1rem;
+    font-weight: 300;
+}
+
+/* Layout */
+.main-container {
+    min-height: calc(100vh - 120px);
+    padding-top: 20px;
+}
+
+.container-fluid {
+    padding: 0 15px;
+}
+
+/* Navigation */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+
+.navbar-dark .navbar-nav .nav-link {
+    color: rgba(255, 255, 255, 0.9);
+    transition: var(--transition);
+}
+
+.navbar-dark .navbar-nav .nav-link:hover,
+.navbar-dark .navbar-nav .nav-link.active {
+    color: var(--white);
+    transform: translateY(-1px);
+}
+
+/* Cards */
+.card {
+    box-shadow: var(--shadow);
+    border: none;
+    border-radius: var(--border-radius);
+    margin-bottom: 20px;
+    transition: var(--transition);
+}
+
+.card:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: var(--white);
+    border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+    border: none;
+    font-weight: 600;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+/* Buttons */
+.btn {
+    border: none;
+    border-radius: var(--border-radius-sm);
+    padding: 0.5rem 1.5rem;
+    font-weight: 500;
+    transition: var(--transition);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: var(--white);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+    transform: translateY(-1px);
+    color: var(--white);
+}
+
+.btn-success {
+    background: linear-gradient(135deg, var(--success-color), var(--success-light));
+    color: var(--white);
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, var(--warning-color), var(--warning-light));
+    color: var(--white);
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, var(--danger-color), var(--danger-light));
+    color: var(--white);
+}
+
+.btn-outline-primary {
+    border: 2px solid var(--primary-color);
+    color: var(--primary-color);
+    background: transparent;
+}
+
+.btn-outline-primary:hover {
+    background: var(--primary-color);
+    color: var(--white);
+}
+
+.btn-sm {
+    padding: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+/* Forms */
+.form-control {
+    border: 2px solid var(--light-border);
+    border-radius: var(--border-radius-sm);
+    padding: 0.75rem 1rem;
+    transition: var(--transition);
+}
+
+.form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+}
+
+.form-label {
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+    color: var(--dark-text);
+}
+
+.form-text {
+    color: var(--gray-text);
+    font-size: 0.875rem;
+}
+
+/* Tables */
+.table {
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+.table th {
+    background-color: var(--light-bg);
+    border-bottom: 2px solid var(--primary-color);
+    font-weight: 600;
+    padding: 1rem;
+}
+
+.table td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(248, 249, 250, 0.5);
+}
+
+/* Badges */
+.badge {
+    font-size: 0.8em;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+}
+
+.badge.bg-primary { background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)) !important; }
+.badge.bg-success { background: linear-gradient(135deg, var(--success-color), var(--success-light)) !important; }
+.badge.bg-warning { background: linear-gradient(135deg, var(--warning-color), var(--warning-light)) !important; }
+.badge.bg-danger { background: linear-gradient(135deg, var(--danger-color), var(--danger-light)) !important; }
+.badge.bg-info { background: linear-gradient(135deg, var(--info-color), #20c997) !important; }
+
+/* Alerts */
+.alert {
+    border: none;
+    border-radius: var(--border-radius);
+    padding: 1rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.alert-success {
+    background: linear-gradient(135deg, var(--success-light), var(--success-color));
+    color: var(--white);
+}
+
+.alert-danger {
+    background: linear-gradient(135deg, var(--danger-light), var(--danger-color));
+    color: var(--white);
+}
+
+.alert-warning {
+    background: linear-gradient(135deg, var(--warning-light), var(--warning-color));
+    color: var(--white);
+}
+
+.alert-info {
+    background: linear-gradient(135deg, #20c997, var(--info-color));
+    color: var(--white);
+}
+
+/* Progress Bars */
+.progress {
+    height: 8px;
+    border-radius: 10px;
+    background-color: var(--light-bg);
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    transition: width 0.6s ease;
+}
+
+/* Navigation Tabs */
+.nav-tabs {
+    border-bottom: 2px solid var(--light-border);
+}
+
+.nav-tabs .nav-link {
+    color: var(--secondary-color);
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-weight: 500;
+    transition: var(--transition);
+}
+
+.nav-tabs .nav-link.active {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: var(--white);
+    border: none;
+}
+
+.nav-tabs .nav-link:hover {
+    border: none;
+    color: var(--primary-color);
+}
+
+/* Sidebar */
+.sidebar {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    padding: 1.5rem;
+}
+
+.sidebar .nav-link {
+    color: var(--secondary-color);
+    padding: 12px 20px;
+    border-radius: var(--border-radius-sm);
+    margin-bottom: 5px;
+    transition: var(--transition);
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: var(--white);
+    transform: translateX(5px);
+}
+
+/* Slide Navigation */
+.slide-navigation {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    padding: 15px;
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+
+.slide-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--primary-color);
+    background: var(--white);
+    color: var(--primary-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 5px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: var(--transition);
+}
+
+.slide-btn:hover,
+.slide-btn.active {
+    background: var(--primary-color);
+    color: var(--white);
+    transform: scale(1.1);
+}
+
+/* Visual Editor */
+.editor-toolbar {
+    background: var(--light-bg);
+    padding: 10px;
+    border: 1px solid var(--light-border);
+    border-bottom: none;
+    border-radius: var(--border-radius-sm) var(--border-radius-sm) 0 0;
+}
+
+.editor-toolbar button {
+    margin: 2px;
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    background: var(--white);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.editor-toolbar button:hover {
+    background: var(--primary-color);
+    color: var(--white);
+    border-color: var(--primary-color);
+}
+
+.editor-content {
+    border: 1px solid var(--light-border);
+    border-radius: 0 0 var(--border-radius-sm) var(--border-radius-sm);
+    min-height: 200px;
+    padding: 15px;
+    background: var(--white);
+}
+
+/* Questions & Quiz Items */
+.question-item {
+    border: 1px solid var(--light-border);
+    border-radius: var(--border-radius);
+    padding: 20px;
+    margin-bottom: 20px;
+    background: var(--light-bg);
+    transition: var(--transition);
+}
+
+.question-item:hover {
+    box-shadow: var(--shadow);
+}
+
+.quiz-item {
+    border-left: 4px solid var(--primary-color);
+    background: var(--white);
+    border-radius: var(--border-radius-sm);
+    padding: 1rem;
+    margin-bottom: 1rem;
+    transition: var(--transition);
+}
+
+.quiz-item:hover {
+    transform: translateX(5px);
+    box-shadow: var(--shadow);
+}
+
+/* Statistics Cards */
+.stats-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--white);
+    border-radius: var(--border-radius);
+    padding: 20px;
+    text-align: center;
+    transition: var(--transition);
+}
+
+.stats-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+}
+
+.stats-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin-bottom: 0;
+}
+
+.stats-label {
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+/* Breadcrumbs */
+.breadcrumb {
+    background: transparent;
+    padding: 0.75rem 0;
+    margin-bottom: 0;
+}
+
+.breadcrumb-item a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.breadcrumb-item.active {
+    color: var(--gray-text);
+}
+
+/* Footer */
+footer {
+    background: var(--secondary-color);
+    color: var(--white);
+    padding: 40px 0 20px;
+    margin-top: 60px;
+}
+
+footer a {
+    color: var(--white);
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+footer a:hover {
+    color: var(--primary-color);
+}
+
+/* Utility Classes */
+.text-gradient {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.shadow-custom {
+    box-shadow: var(--shadow);
+}
+
+.shadow-custom-lg {
+    box-shadow: var(--shadow-lg);
+}
+
+.border-radius-custom {
+    border-radius: var(--border-radius);
+}
+
+/* Loading States */
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.spinner-border {
+    color: var(--primary-color);
+}
+
+/* Empty States */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--gray-text);
+}
+
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .main-container {
+        padding-top: 10px;
+    }
+    
+    .card {
+        margin-bottom: 15px;
+    }
+    
+    .table-responsive {
+        font-size: 0.9rem;
+    }
+    
+    .btn {
+        width: 100%;
+        justify-content: center;
+        margin-bottom: 0.5rem;
+    }
+    
+    .btn-group .btn {
+        width: auto;
+    }
+    
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.75rem; }
+    h3 { font-size: 1.5rem; }
+    
+    .stats-number {
+        font-size: 2rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .container {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    
+    .card-body {
+        padding: 1rem;
+    }
+    
+    .editor-toolbar {
+        padding: 5px;
+    }
+    
+    .editor-toolbar button {
+        padding: 4px 8px;
+        font-size: 0.875rem;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .navbar,
+    .btn,
+    .slide-navigation,
+    footer {
+        display: none !important;
+    }
+    
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #000 !important;
+    }
+    
+    .main-container {
+        padding-top: 0;
+    }
+}
+
+/* Accessibility */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Focus Styles */
+button:focus,
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* High Contrast Mode Support */
+@media (prefers-contrast: high) {
+    :root {
+        --primary-color: #0000ff;
+        --secondary-color: #000000;
+        --success-color: #008000;
+        --warning-color: #ffa500;
+        --danger-color: #ff0000;
+    }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+пришли pages/index.php
+php
+<?php
+// templates/main/pages/index.php
+
+// Подключаем header
+includeTemplate('header.php', [
+    'pageTitle' => 'Главная'
+]);
+
+// Подключаем навигацию
+includeTemplate('navigation.php');
+?>
+
+<!-- Hero Section -->
+<div class="hero-section bg-primary text-white py-5 mb-5 rounded">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1 class="display-4 fw-bold mb-3">
+                    Добро пожаловать в <?= SITE_NAME ?>!
+                </h1>
+                <p class="lead mb-4">
+                    <?php if (isAdmin()): ?>
+                        Панель управления образовательной платформой. Создавайте курсы, управляйте пользователями и отслеживайте прогресс студентов.
+                    <?php else: ?>
+                        Платформа для онлайн-обучения. Изучайте новые материалы, проходите тесты и отслеживайте свой прогресс.
+                    <?php endif; ?>
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    <?php if (isAdmin()): ?>
+                        <a href="admin.php?tab=create" class="btn btn-light btn-lg">
+                            <i class="bi bi-plus-circle"></i> Создать новый курс
+                        </a>
+                        <a href="admin.php?tab=users" class="btn btn-outline-light btn-lg">
+                            <i class="bi bi-people"></i> Управление пользователями
+                        </a>
+                    <?php else: ?>
+                        <a href="#courses" class="btn btn-light btn-lg">
+                            <i class="bi bi-journals"></i> Мои курсы
+                        </a>
+                        <a href="profile.php" class="btn btn-outline-light btn-lg">
+                            <i class="bi bi-graph-up"></i> Мой прогресс
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="col-lg-4 text-center">
+                <i class="bi bi-mortarboard" style="font-size: 8rem; opacity: 0.8;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Quick Stats for Admin -->
+    <?php if (isAdmin()): ?>
+    <div class="row mb-5">
+        <div class="col-md-3 mb-3">
+            <div class="stats-card">
+                <div class="stats-number"><?= $userModel->getUsersCount() ?></div>
+                <div class="stats-label">Всего пользователей</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <div class="stats-number"><?= $userModel->getStudentsCount() ?></div>
+                <div class="stats-label">Студентов</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <div class="stats-number"><?= $courseModel->getCoursesCount() ?></div>
+                <div class="stats-label">Курсов</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <div class="stats-number"><?= $quizModel->getQuizzesCount() ?></div>
+                <div class="stats-label">Тестов</div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- User Progress Section -->
+    <?php if (!isAdmin() && !empty($userProgress)): ?>
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="bi bi-graph-up"></i> Мой прогресс по курсам
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <?php foreach ($userProgress as $courseId => $progress): ?>
+                        <div class="col-md-6 mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0"><?= escape($progress['course_title']) ?></h6>
+                                <span class="badge bg-primary">
+                                    <?= $progress['completed_quizzes'] ?>/<?= $progress['total_quizzes'] ?> тестов
+                                </span>
+                            </div>
+                            <div class="progress mb-2" style="height: 10px;">
+                                <?php
+                                $percentage = $progress['total_quizzes'] > 0 
+                                    ? ($progress['completed_quizzes'] / $progress['total_quizzes']) * 100 
+                                    : 0;
+                                ?>
+                                <div class="progress-bar" style="width: <?= $percentage ?>%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between text-muted small">
+                                <span>Прогресс: <?= round($percentage) ?>%</span>
+                                <span>Баллы: <?= $progress['total_score'] ?></span>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Courses Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 id="courses">
+                    <i class="bi bi-journals"></i>
+                    <?php if (isAdmin()): ?>
+                        Все курсы
+                    <?php else: ?>
+                        Доступные курсы
+                    <?php endif; ?>
+                </h2>
+                <?php if (isAdmin()): ?>
+                <a href="admin.php?tab=courses" class="btn btn-primary">
+                    <i class="bi bi-gear"></i> Управление курсами
+                </a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <?php if (empty($courses)): ?>
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-journals text-muted" style="font-size: 4rem;"></i>
+                    <h4 class="text-muted mt-3">Курсы пока не созданы</h4>
+                    <?php if (isAdmin()): ?>
+                    <p class="text-muted">Создайте первый курс чтобы начать работу с платформой</p>
+                    <a href="admin.php?tab=create" class="btn btn-primary mt-3">
+                        <i class="bi bi-plus-circle"></i> Создать курс
+                    </a>
+                    <?php else: ?>
+                    <p class="text-muted">Ожидайте, когда администратор добавит курсы</p>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php else: ?>
+    <div class="row">
+        <?php foreach ($courses as $course): ?>
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 course-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0"><?= escape($course['title']) ?></h5>
+                    <?php if (isAdmin()): ?>
+                    <span class="badge bg-info">
+                        <?= $course['student_count'] ?? 0 ?> студентов
+                    </span>
+                    <?php endif; ?>
+                </div>
+                <div class="card-body">
+                    <p class="card-text text-muted">
+                        <?= !empty($course['description']) ? escape($course['description']) : 'Описание отсутствует' ?>
+                    </p>
+                    
+                    <div class="course-meta mb-3">
+                        <small class="text-muted">
+                            <i class="bi bi-person"></i> 
+                            Создатель: <?= escape($course['first_name'] . ' ' . $course['last_name']) ?>
+                        </small>
+                        <br>
+                        <small class="text-muted">
+                            <i class="bi bi-calendar"></i> 
+                            Создан: <?= date('d.m.Y', strtotime($course['created_at'])) ?>
+                        </small>
+                        <?php if (isset($course['quiz_count'])): ?>
+                        <br>
+                        <small class="text-muted">
+                            <i class="bi bi-question-circle"></i> 
+                            Тестов: <?= $course['quiz_count'] ?>
+                        </small>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- User Progress for this Course -->
+                    <?php if (!isAdmin() && isset($userProgress[$course['id']])): ?>
+                    <?php $progress = $userProgress[$course['id']]; ?>
+                    <div class="progress mb-2" style="height: 6px;">
+                        <?php
+                        $percentage = $progress['total_quizzes'] > 0 
+                            ? ($progress['completed_quizzes'] / $progress['total_quizzes']) * 100 
+                            : 0;
+                        ?>
+                        <div class="progress-bar bg-success" style="width: <?= $percentage ?>%"></div>
+                    </div>
+                    <small class="text-muted">
+                        Пройдено: <?= $progress['completed_quizzes'] ?>/<?= $progress['total_quizzes'] ?> тестов
+                        (<?= round($percentage) ?>%)
+                    </small>
+                    <?php endif; ?>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="course.php?id=<?= $course['id'] ?>" class="btn btn-primary btn-sm">
+                            <i class="bi bi-eye"></i> 
+                            <?php if (isAdmin()): ?>
+                                Управление
+                            <?php else: ?>
+                                Перейти к курсу
+                            <?php endif; ?>
+                        </a>
+                        
+                        <?php if (isAdmin()): ?>
+                        <a href="edit_course.php?id=<?= $course['id'] ?>" class="btn btn-outline-warning btn-sm">
+                            <i class="bi bi-pencil"></i> Редактировать
+                        </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+
+    <!-- Recent Activity for Admin -->
+    <?php if (isAdmin()): ?>
+    <div class="row mt-5">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock"></i> Последние попытки тестов
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <?php
+                    $recentAttempts = $quizModel->getRecentAttempts(5);
+                    if (!empty($recentAttempts)):
+                    ?>
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($recentAttempts as $attempt): ?>
+                        <div class="list-group-item px-0">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1"><?= escape($attempt['first_name'] . ' ' . $attempt['last_name']) ?></h6>
+                                <small class="text-muted">
+                                    <?= date('H:i', strtotime($attempt['attempted_at'])) ?>
+                                </small>
+                            </div>
+                            <p class="mb-1 small">
+                                Тест: "<?= escape($attempt['quiz_title']) ?>"
+                            </p>
+                            <small class="text-muted">
+                                Курс: <?= escape($attempt['course_title']) ?> | 
+                                Баллы: <strong><?= $attempt['score'] ?></strong>
+                            </small>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php else: ?>
+                    <p class="text-muted text-center mb-0">Попытки тестов отсутствуют</p>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-trophy"></i> Лучшие студенты
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <?php
+                    $topStudents = $userModel->getTopStudents(5);
+                    if (!empty($topStudents)):
+                    ?>
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($topStudents as $index => $student): ?>
+                        <div class="list-group-item px-0">
+                            <div class="d-flex w-100 justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">
+                                        <span class="badge bg-primary me-2">#<?= $index + 1 ?></span>
+                                        <?= escape($student['first_name'] . ' ' . $student['last_name']) ?>
+                                    </h6>
+                                    <small class="text-muted">@<?= escape($student['username']) ?></small>
+                                </div>
+                                <span class="badge bg-success"><?= $student['total_points'] ?> баллов</span>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php else: ?>
+                    <p class="text-muted text-center mb-0">Нет данных о студентах</p>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>
+
+<?php
+// Подключаем footer
+includeTemplate('footer.php');
+?>
+пришли pages/login.php
+php
+<?php
+// templates/main/pages/login.php
+
+// Подключаем header
+includeTemplate('header.php', [
+    'pageTitle' => 'Вход в систему'
+]);
+?>
+
+<!-- Login Section -->
+<div class="min-vh-100 d-flex align-items-center justify-content-center bg-light">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <!-- Login Card -->
+                <div class="card shadow-lg border-0">
+                    <div class="card-header bg-primary text-white text-center py-4">
+                        <i class="bi bi-mortarboard-fill display-4 d-block mb-3"></i>
+                        <h2 class="h3 mb-0"><?= SITE_NAME ?></h2>
+                        <p class="mb-0 opacity-75">Система управления обучением</p>
+                    </div>
+                    
+                    <div class="card-body p-5">
+                        <!-- Error Message -->
+                        <?php if (!empty($error)): ?>
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            <?= escape($error) ?>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        <?php endif; ?>
+
+                        <!-- Login Form -->
+                        <form method="post" id="loginForm">
+                            <div class="mb-4">
+                                <label for="username" class="form-label fw-semibold">
+                                    <i class="bi bi-person me-2"></i>Имя пользователя
+                                </label>
+                                <input 
+                                    type="text" 
+                                    class="form-control form-control-lg" 
+                                    id="username" 
+                                    name="username" 
+                                    value="<?= escape($username) ?>" 
+                                    placeholder="Введите ваш логин"
+                                    required
+                                    autofocus
+                                >
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="password" class="form-label fw-semibold">
+                                    <i class="bi bi-lock me-2"></i>Пароль
+                                </label>
+                                <input 
+                                    type="password" 
+                                    class="form-control form-control-lg" 
+                                    id="password" 
+                                    name="password" 
+                                    placeholder="Введите ваш пароль"
+                                    required
+                                >
+                            </div>
+                            
+                            <!-- Remember Me Checkbox -->
+                            <div class="mb-4 form-check">
+                                <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                                <label class="form-check-label" for="remember">
+                                    Запомнить меня
+                                </label>
+                            </div>
+                            
+                            <!-- Submit Button -->
+                            <button type="submit" class="btn btn-primary btn-lg w-100 py-3">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>
+                                Войти в систему
+                            </button>
+                        </form>
+                        
+                        <!-- Demo Accounts Info (можно удалить в продакшене) -->
+                        <div class="mt-4 p-3 bg-light rounded">
+                            <h6 class="text-muted mb-2">
+                                <i class="bi bi-info-circle me-2"></i>Демо-аккаунты:
+                            </h6>
+                            <div class="small text-muted">
+                                <div><strong>Админ:</strong> admin / password</div>
+                                <div><strong>Студент:</strong> student / password</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Footer Links -->
+                    <div class="card-footer bg-transparent text-center py-3">
+                        <small class="text-muted">
+                            Нет аккаунта? Обратитесь к администратору системы.
+                        </small>
+                        <br>
+                        <small class="text-muted">
+                            &copy; <?= date('Y') ?> <?= SITE_NAME ?>
+                        </small>
+                    </div>
+                </div>
+                
+                <!-- Additional Info Cards -->
+                <div class="row mt-4">
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-0 bg-info text-white">
+                            <div class="card-body text-center py-3">
+                                <i class="bi bi-journals d-block h3 mb-2"></i>
+                                <h6 class="mb-0">Курсы</h6>
+                                <small>Доступ к учебным материалам</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-0 bg-success text-white">
+                            <div class="card-body text-center py-3">
+                                <i class="bi bi-graph-up d-block h3 mb-2"></i>
+                                <h6 class="mb-0">Прогресс</h6>
+                                <small>Отслеживание результатов</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for Login Page -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const loginForm = document.getElementById('loginForm');
+    const submitButton = loginForm.querySelector('button[type="submit"]');
+    
+    loginForm.addEventListener('submit', function(e) {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        
+        if (!username || !password) {
+            e.preventDefault();
+            showAlert('Пожалуйста, заполните все поля', 'danger');
+            return;
+        }
+        
+        // Показываем индикатор загрузки
+        const originalText = submitButton.innerHTML;
+        submitButton.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+            Вход в систему...
+        `;
+        submitButton.disabled = true;
+        
+        // Восстанавливаем кнопку через 3 секунды (на случай если форма не отправится)
+        setTimeout(() => {
+            submitButton.innerHTML = originalText;
+            submitButton.disabled = false;
+        }, 3000);
+    });
+    
+    // Автофокус на поле username
+    document.getElementById('username').focus();
+    
+    // Показ/скрытие пароля (опционально)
+    const passwordInput = document.getElementById('password');
+    const togglePassword = document.createElement('button');
+    togglePassword.type = 'button';
+    togglePassword.className = 'btn btn-outline-secondary position-absolute end-0 top-0 h-100';
+    togglePassword.innerHTML = '<i class="bi bi-eye"></i>';
+    togglePassword.style.border = 'none';
+    togglePassword.style.background = 'transparent';
+    
+    passwordInput.parentElement.style.position = 'relative';
+    passwordInput.style.paddingRight = '50px';
+    passwordInput.parentElement.appendChild(togglePassword);
+    
+    togglePassword.addEventListener('click', function() {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        this.innerHTML = type === 'password' ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+    });
+    
+    function showAlert(message, type) {
+        // Удаляем существующие алерты
+        const existingAlert = document.querySelector('.alert');
+        if (existingAlert) {
+            existingAlert.remove();
+        }
+        
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        loginForm.parentNode.insertBefore(alertDiv, loginForm);
+    }
+    
+    // Автозаполнение демо-данных для тестирования
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('demo') === 'admin') {
+        document.getElementById('username').value = 'admin';
+        document.getElementById('password').value = 'password';
+    } else if (urlParams.get('demo') === 'student') {
+        document.getElementById('username').value = 'student';
+        document.getElementById('password').value = 'password';
+    }
+});
+</script>
+
+<?php
+// Подключаем footer
+includeTemplate('footer.php');
+?>
+пришли pages/profile.php
+php
+<?php
+// templates/main/pages/profile.php
+
+// Подключаем header
+includeTemplate('header.php', [
+    'pageTitle' => 'Мой профиль'
+]);
+
+// Подключаем навигацию
+includeTemplate('navigation.php');
+?>
+
+<div class="container">
+    <!-- Profile Header -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-2 text-center">
+                            <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center" 
+                                 style="width: 100px; height: 100px;">
+                                <i class="bi bi-person-fill text-white" style="font-size: 3rem;"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h1 class="h2 mb-2"><?= escape($userInfo['first_name'] . ' ' . $userInfo['last_name']) ?></h1>
+                            <p class="text-muted mb-1">
+                                <i class="bi bi-at"></i> <?= escape($userInfo['username']) ?>
+                                <?php if ($userInfo['email']): ?>
+                                    | <i class="bi bi-envelope"></i> <?= escape($userInfo['email']) ?>
+                                <?php endif; ?>
+                            </p>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <span class="badge <?= $userInfo['role'] === 'admin' ? 'bg-danger' : 'bg-primary' ?>">
+                                    <i class="bi bi-shield-check"></i>
+                                    <?= $userInfo['role'] === 'admin' ? 'Администратор' : 'Студент' ?>
+                                </span>
+                                <span class="badge bg-success">
+                                    <i class="bi bi-star"></i>
+                                    <?= $userInfo['total_points'] ?> баллов
+                                </span>
+                                <span class="badge bg-info">
+                                    <i class="bi bi-calendar"></i>
+                                    Зарегистрирован: <?= date('d.m.Y', strtotime($userInfo['created_at'])) ?>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <div class="stats-card">
+                                <div class="stats-number"><?= $totalScore ?></div>
+                                <div class="stats-label">Всего баллов</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress Overview -->
+    <div class="row mb-5">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Общая статистика</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-4">
+                        <div class="display-4 fw-bold text-primary mb-2"><?= $totalScore ?></div>
+                        <div class="text-muted">Всего баллов</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="h4 fw-bold mb-1"><?= count($resultsByCourse) ?></div>
+                            <small class="text-muted">Курсов</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="h4 fw-bold mb-1"><?= array_sum(array_map(fn($course) => count($course['quizzes']), $resultsByCourse)) ?></div>
+                            <small class="text-muted">Пройдено тестов</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-speedometer2"></i> Общий прогресс</h5>
+                </div>
+                <div class="card-body text-center">
+                    <?php if ($totalMaxScore > 0): ?>
+                    <div class="mb-4">
+                        <div class="display-4 fw-bold text-success mb-2"><?= number_format($overallPercentage, 1) ?>%</div>
+                        <div class="text-muted">Общий процент выполнения</div>
+                    </div>
+                    <div class="progress mb-3" style="height: 12px;">
+                        <div class="progress-bar bg-success" style="width: <?= $overallPercentage ?>%"></div>
+                    </div>
+                    <small class="text-muted">
+                        <?= $totalScore ?> из <?= $totalMaxScore ?> возможных баллов
+                    </small>
+                    <?php else: ?>
+                    <div class="text-center py-4">
+                        <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-3 mb-0">Нет данных о пройденных тестах</p>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-award"></i> Достижения</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center py-3">
+                        <i class="bi bi-trophy text-warning" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-3 mb-0">
+                            <?php if ($totalScore >= 100): ?>
+                                Отличник! Вы набрали более 100 баллов
+                            <?php elseif ($totalScore >= 50): ?>
+                                Хорошие результаты! Продолжайте в том же духе
+                            <?php elseif ($totalScore > 0): ?>
+                                Вы на правильном пути!
+                            <?php else: ?>
+                                Начните проходить тесты для получения достижений
+                            <?php endif; ?>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results by Course -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0" id="results">
+                        <i class="bi bi-list-check"></i> Результаты по курсам
+                    </h4>
+                    <span class="badge bg-primary"><?= count($resultsByCourse) ?> курсов</span>
+                </div>
+                <div class="card-body">
+                    <?php if (empty($resultsByCourse)): ?>
+                    <div class="text-center py-5">
+                        <i class="bi bi-journals text-muted" style="font-size: 4rem;"></i>
+                        <h5 class="text-muted mt-3">Результаты отсутствуют</h5>
+                        <p class="text-muted">Начните проходить тесты, чтобы увидеть здесь свои результаты</p>
+                        <a href="index.php" class="btn btn-primary">
+                            <i class="bi bi-arrow-right"></i> Перейти к курсам
+                        </a>
+                    </div>
+                    <?php else: ?>
+                    <div class="accordion" id="resultsAccordion">
+                        <?php foreach ($resultsByCourse as $courseId => $courseData): ?>
+                        <div class="accordion-item border-0 mb-3">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" 
+                                        data-bs-toggle="collapse" 
+                                        data-bs-target="#course<?= $courseId ?>"
+                                        style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+                                    <div class="d-flex justify-content-between align-items-center w-100 me-3">
+                                        <div>
+                                            <strong><?= escape($courseData['course_title']) ?></strong>
+                                            <span class="badge bg-light text-dark ms-2">
+                                                <?= count($courseData['quizzes']) ?> тестов
+                                            </span>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="fw-bold"><?= $courseData['total_score'] ?> / <?= $courseData['max_score'] ?> баллов</div>
+                                            <small>
+                                                <?= $courseData['max_score'] > 0 ? number_format(($courseData['total_score'] / $courseData['max_score']) * 100, 1) : 0 ?>%
+                                            </small>
+                                        </div>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="course<?= $courseId ?>" class="accordion-collapse collapse" 
+                                 data-bs-parent="#resultsAccordion">
+                                <div class="accordion-body bg-light">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Тест</th>
+                                                    <th>Дата прохождения</th>
+                                                    <th>Набранные баллы</th>
+                                                    <th>Максимальный балл</th>
+                                                    <th>Результат</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php foreach ($courseData['quizzes'] as $quiz): ?>
+                                                <tr>
+                                                    <td>
+                                                        <strong><?= escape($quiz['quiz_title']) ?></strong>
+                                                        <?php if (!empty($quiz['quiz_description'])): ?>
+                                                        <br>
+                                                        <small class="text-muted">
+                                                            <?= strip_tags($quiz['quiz_description']) ?>
+                                                        </small>
+                                                        <?php endif; ?>
+                                                    </td>
+                                                    <td>
+                                                        <?= date('d.m.Y H:i', strtotime($quiz['attempted_at'])) ?>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-<?= $quiz['score'] > 0 ? 'success' : 'danger' ?>">
+                                                            <?= $quiz['score'] ?> баллов
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <?= $quiz['max_score'] ?> баллов
+                                                    </td>
+                                                    <td>
+                                                        <?php
+                                                        $quizPercentage = $quiz['max_score'] > 0 
+                                                            ? ($quiz['score'] / $quiz['max_score']) * 100 
+                                                            : 0;
+                                                        ?>
+                                                        <div class="progress" style="height: 8px; width: 100px;">
+                                                            <div class="progress-bar 
+                                                                <?= $quizPercentage >= 80 ? 'bg-success' : 
+                                                                   ($quizPercentage >= 60 ? 'bg-warning' : 'bg-danger') ?>" 
+                                                                style="width: <?= $quizPercentage ?>%">
+                                                            </div>
+                                                        </div>
+                                                        <small class="text-muted">
+                                                            <?= number_format($quizPercentage, 1) ?>%
+                                                        </small>
+                                                    </td>
+                                                </tr>
+                                                <?php endforeach; ?>
+                                            </tbody>
+                                            <tfoot class="table-info">
+                                                <tr>
+                                                    <td colspan="2"><strong>Итого по курсу:</strong></td>
+                                                    <td><strong><?= $courseData['total_score'] ?> баллов</strong></td>
+                                                    <td><strong><?= $courseData['max_score'] ?> баллов</strong></td>
+                                                    <td>
+                                                        <strong>
+                                                            <?= $courseData['max_score'] > 0 
+                                                                ? number_format(($courseData['total_score'] / $courseData['max_score']) * 100, 1) 
+                                                                : 0 ?>%
+                                                        </strong>
+                                                    </td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity Timeline -->
+    <?php if (!empty($resultsByCourse)): ?>
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Последняя активность</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <?php
+                        // Собираем все попытки в один массив
+                        $allAttempts = [];
+                        foreach ($resultsByCourse as $courseData) {
+                            foreach ($courseData['quizzes'] as $quiz) {
+                                $allAttempts[] = $quiz;
+                            }
+                        }
+                        
+                        // Сортируем по дате (новые сверху)
+                        usort($allAttempts, function($a, $b) {
+                            return strtotime($b['attempted_at']) - strtotime($a['attempted_at']);
+                        });
+                        
+                        // Берем последние 5 попыток
+                        $recentAttempts = array_slice($allAttempts, 0, 5);
+                        ?>
+                        
+                        <?php foreach ($recentAttempts as $attempt): ?>
+                        <div class="timeline-item mb-4">
+                            <div class="timeline-marker bg-success"></div>
+                            <div class="timeline-content">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">Пройден тест: "<?= escape($attempt['quiz_title']) ?>"</h6>
+                                        <p class="text-muted mb-1 small">
+                                            Набрано <?= $attempt['score'] ?> из <?= $attempt['max_score'] ?> баллов
+                                        </p>
+                                        <small class="text-muted">
+                                            <i class="bi bi-calendar"></i>
+                                            <?= date('d.m.Y в H:i', strtotime($attempt['attempted_at'])) ?>
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-<?= $attempt['score'] > 0 ? 'success' : 'danger' ?>">
+                                        <?= $attempt['max_score'] > 0 
+                                            ? number_format(($attempt['score'] / $attempt['max_score']) * 100, 1) 
+                                            : 0 ?>%
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding-left: 2rem;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 0.7rem;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--primary-color);
+    opacity: 0.3;
+}
+
+.timeline-item {
+    position: relative;
+    padding-left: 1.5rem;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -0.5rem;
+    top: 0.5rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    border: 3px solid white;
+    box-shadow: 0 0 0 3px var(--primary-color);
+}
+
+.timeline-content {
+    background: white;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Автоматически открываем первый аккордеон если есть результаты
+    const firstAccordion = document.querySelector('.accordion-button');
+    if (firstAccordion) {
+        firstAccordion.click();
+    }
+    
+    // Анимация прогресс-баров при скролле
+    const progressBars = document.querySelectorAll('.progress-bar');
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const progressBar = entry.target;
+                const width = progressBar.style.width;
+                progressBar.style.width = '0%';
+                setTimeout(() => {
+                    progressBar.style.width = width;
+                }, 100);
+            }
+        });
+    }, { threshold: 0.5 });
+    
+    progressBars.forEach(bar => observer.observe(bar));
+});
+</script>
+
+<?php
+// Подключаем footer
+includeTemplate('footer.php');
+?>
+Этот ответ сгенерирован AI, только для справки.
+пришли pages/course.php
+php
+<?php
+// templates/main/pages/course.php
+
+// Подключаем header
+includeTemplate('header.php', [
+    'pageTitle' => $course['title']
+]);
+
+// Подключаем навигацию
+includeTemplate('navigation.php');
+?>
+
+<div class="container">
+    <!-- Course Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="h2 mb-2"><?= escape($course['title']) ?></h1>
+                            <?php if (!empty($course['description'])): ?>
+                            <p class="lead text-muted mb-3"><?= escape($course['description']) ?></p>
+                            <?php endif; ?>
+                            <div class="d-flex gap-3 flex-wrap">
+                                <span class="badge bg-primary">
+                                    <i class="bi bi-person"></i> 
+                                    Создатель: <?= escape($course['first_name'] . ' ' . $course['last_name']) ?>
+                                </span>
+                                <span class="badge bg-info">
+                                    <i class="bi bi-calendar"></i> 
+                                    Создан: <?= date('d.m.Y', strtotime($course['created_at'])) ?>
+                                </span>
+                                <?php if (!$isAdmin): ?>
+                                <span class="badge <?= $isEnrolled ? 'bg-success' : 'bg-warning' ?>">
+                                    <i class="bi bi-<?= $isEnrolled ? 'check' : 'clock' ?>"></i> 
+                                    <?= $isEnrolled ? 'Записан на курс' : 'Не записан' ?>
+                                </span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <?php if (!$isEnrolled && !$isAdmin): ?>
+                            <form method="post" class="d-inline">
+                                <button type="submit" name="enroll" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-plus-circle"></i> Записаться на курс
+                                </button>
+                            </form>
+                            <?php endif; ?>
+                            <?php if ($isAdmin): ?>
+                            <div class="d-flex gap-2 justify-content-md-end flex-wrap mt-3 mt-md-0">
+                                <a href="edit_course.php?id=<?= $courseId ?>" class="btn btn-warning">
+                                    <i class="bi bi-pencil"></i> Редактировать курс
+                                </a>
+                                <a href="edit_slides.php?id=<?= $courseId ?>" class="btn btn-info">
+                                    <i class="bi bi-images"></i> Управление слайдами
+                                </a>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slides Section -->
+    <?php if ($totalSlides > 0): ?>
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">
+                        <i class="bi bi-images"></i> Учебные материалы
+                        <span class="badge bg-primary ms-2"><?= $totalSlides ?> слайдов</span>
+                    </h3>
+                    <?php if ($isAdmin): ?>
+                    <a href="edit_slides.php?id=<?= $courseId ?>" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i> Редактировать слайды
+                    </a>
+                    <?php endif; ?>
+                </div>
+                <div class="card-body">
+                    <!-- Current Slide -->
+                    <?php if ($currentSlideData): ?>
+                    <div class="slide-content mb-4">
+                        <div class="slide-header mb-3">
+                            <h4 class="text-primary"><?= escape($currentSlideData['title']) ?></h4>
+                            <small class="text-muted">
+                                Слайд <?= $currentSlide ?> из <?= $totalSlides ?>
+                            </small>
+                        </div>
+                        <div class="slide-body bg-light p-4 rounded border">
+                            <?= $currentSlideData['content'] ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <!-- Slide Navigation -->
+                    <div class="slide-navigation">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <!-- Previous Button -->
+                            <div>
+                                <?php if ($currentSlide > 1): ?>
+                                <a href="course.php?id=<?= $courseId ?>&slide=<?= $currentSlide - 1 ?>" 
+                                   class="btn btn-outline-primary">
+                                    <i class="bi bi-chevron-left"></i> Предыдущий
+                                </a>
+                                <?php else: ?>
+                                <button class="btn btn-outline-secondary" disabled>
+                                    <i class="bi bi-chevron-left"></i> Предыдущий
+                                </button>
+                                <?php endif; ?>
+                            </div>
+
+                            <!-- Slide Numbers -->
+                            <div class="d-flex flex-wrap justify-content-center gap-1">
+                                <?php for ($i = 1; $i <= $totalSlides; $i++): ?>
+                                <a href="course.php?id=<?= $courseId ?>&slide=<?= $i ?>" 
+                                   class="slide-btn <?= $i == $currentSlide ? 'active' : '' ?>">
+                                    <?= $i ?>
+                                </a>
+                                <?php endfor; ?>
+                            </div>
+
+                            <!-- Next Button -->
+                            <div>
+                                <?php if ($currentSlide < $totalSlides): ?>
+                                <a href="course.php?id=<?= $courseId ?>&slide=<?= $currentSlide + 1 ?>" 
+                                   class="btn btn-outline-primary">
+                                    Следующий <i class="bi bi-chevron-right"></i>
+                                </a>
+                                <?php else: ?>
+                                <button class="btn btn-outline-secondary" disabled>
+                                    Следующий <i class="bi bi-chevron-right"></i>
+                                </button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="mt-3">
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar" 
+                                     style="width: <?= ($currentSlide / $totalSlides) * 100 ?>%">
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <small class="text-muted">Прогресс просмотра</small>
+                                <small class="text-muted">
+                                    <?= $currentSlide ?> из <?= $totalSlides ?> 
+                                    (<?= round(($currentSlide / $totalSlides) * 100) ?>%)
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php elseif ($isAdmin): ?>
+    <!-- Empty Slides State for Admin -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-images text-muted" style="font-size: 4rem;"></i>
+                    <h4 class="text-muted mt-3">Слайды не добавлены</h4>
+                    <p class="text-muted mb-4">Добавьте учебные материалы для этого курса</p>
+                    <a href="edit_slides.php?id=<?= $courseId ?>" class="btn btn-primary btn-lg">
+                        <i class="bi bi-plus-circle"></i> Добавить слайды
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Quizzes Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">
+                        <i class="bi bi-question-circle"></i> Тесты курса
+                        <span class="badge bg-primary ms-2"><?= count($quizzes) ?> тестов</span>
+                    </h3>
+                    <?php if ($isAdmin): ?>
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createQuizModal">
+                        <i class="bi bi-plus-circle"></i> Создать тест
+                    </button>
+                    <?php endif; ?>
+                </div>
+                <div class="card-body">
+                    <?php if (empty($quizzes)): ?>
+                    <div class="text-center py-4">
+                        <i class="bi bi-question-circle text-muted" style="font-size: 4rem;"></i>
+                        <p class="text-muted mt-3 mb-0">Тесты пока не созданы</p>
+                        <?php if ($isAdmin): ?>
+                        <p class="text-muted">Создайте первый тест для проверки знаний</p>
+                        <?php endif; ?>
+                    </div>
+                    <?php else: ?>
+                    <div class="row">
+                        <?php foreach ($quizzes as $quiz): 
+                            $hasAttempted = $quizModel->hasAttempted($quiz['id'], $_SESSION['user_id']);
+                            $attempt = $hasAttempted ? $quizModel->hasAttempted($quiz['id'], $_SESSION['user_id']) : null;
+                        ?>
+                        <div class="col-md-6 mb-4">
+                            <div class="quiz-item">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="mb-0"><?= escape($quiz['title']) ?></h5>
+                                    <div class="d-flex gap-1">
+                                        <?php if ($isAdmin): ?>
+                                        <a href="edit_quiz.php?id=<?= $quiz['id'] ?>" 
+                                           class="btn btn-sm btn-outline-warning"
+                                           title="Редактировать тест">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <?php endif; ?>
+                                        <?php if (isset($quiz['question_count'])): ?>
+                                        <span class="badge bg-info">
+                                            <?= $quiz['question_count'] ?> вопросов
+                                        </span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                
+                                <?php if (!empty($quiz['description'])): ?>
+                                <div class="quiz-description mb-3">
+                                    <?= $quiz['description'] ?>
+                                </div>
+                                <?php endif; ?>
+                                
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <?php if ($hasAttempted): ?>
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle"></i> Пройден
+                                        </span>
+                                        <small class="text-muted ms-2">
+                                            Баллы: <?= $attempt['score'] ?> | 
+                                            <?= date('d.m.Y', strtotime($attempt['attempted_at'])) ?>
+                                        </small>
+                                        <?php elseif ($isEnrolled || $isAdmin): ?>
+                                        <span class="badge bg-warning">
+                                            <i class="bi bi-clock"></i> Доступен
+                                        </span>
+                                        <?php else: ?>
+                                        <span class="badge bg-secondary">
+                                            <i class="bi bi-lock"></i> Запишитесь на курс
+                                        </span>
+                                        <?php endif; ?>
+                                    </div>
+                                    
+                                    <div class="d-flex gap-1">
+                                        <?php if (($isEnrolled || $isAdmin) && !$hasAttempted): ?>
+                                        <a href="quiz.php?id=<?= $quiz['id'] ?>" 
+                                           class="btn btn-primary btn-sm">
+                                            <i class="bi bi-play-circle"></i> Начать тест
+                                        </a>
+                                        <?php elseif ($hasAttempted): ?>
+                                        <button class="btn btn-outline-secondary btn-sm" disabled>
+                                            <i class="bi bi-check-circle"></i> Пройден
+                                        </button>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Students List (Admin Only) -->
+    <?php if ($isAdmin && !empty($students)): ?>
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="bi bi-people"></i> Студенты курса
+                        <span class="badge bg-primary ms-2"><?= count($students) ?> студентов</span>
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Студент</th>
+                                    <th>Email</th>
+                                    <th>Баллы</th>
+                                    <th>Дата записи</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($students as $student): ?>
+                                <tr>
+                                    <td>
+                                        <strong><?= escape($student['first_name'] . ' ' . $student['last_name']) ?></strong>
+                                        <br>
+                                        <small class="text-muted">@<?= escape($student['username']) ?></small>
+                                    </td>
+                                    <td>
+                                        <?= $student['email'] ? escape($student['email']) : '<span class="text-muted">не указан</span>' ?>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success"><?= $student['total_points'] ?> баллов</span>
+                                    </td>
+                                    <td>
+                                        <?= date('d.m.Y', strtotime($student['enrolled_at'])) ?>
+                                    </td>
+                                    <td>
+                                        <a href="profile.php?user_id=<?= $student['id'] ?>" 
+                                           class="btn btn-sm btn-outline-info"
+                                           title="Просмотреть профиль">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>
+
+<!-- Create Quiz Modal (Admin Only) -->
+<?php if ($isAdmin): ?>
+<div class="modal fade" id="createQuizModal" tabindex="-1" aria-labelledby="createQuizModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createQuizModalLabel">Создать новый тест</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" id="createQuizForm">
+                <div class="modal-body">
+                    <?php if (isset($quizMessage)): ?>
+                    <div class="alert alert-success"><?= $quizMessage ?></div>
+                    <?php endif; ?>
+                    
+                    <div class="mb-3">
+                        <label for="quiz_title" class="form-label">Название теста *</label>
+                        <input type="text" class="form-control" id="quiz_title" name="title" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="quiz_description" class="form-label">Описание теста</label>
+                        <?php includeTemplate('components/visual_editor.php', [
+                            'editorId' => 'quiz_description',
+                            'hiddenName' => 'description',
+                            'placeholder' => 'Введите описание теста...'
+                        ]); ?>
+                    </div>
+                    
+                    <div id="questionsContainer">
+                        <!-- Questions will be added here dynamically -->
+                    </div>
+                    
+                    <button type="button" class="btn btn-secondary" onclick="addQuestion()">
+                        <i class="bi bi-plus-circle"></i> Добавить вопрос
+                    </button>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" name="create_quiz" class="btn btn-primary">Создать тест</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+let questionCount = 0;
+
+function addQuestion() {
+    questionCount++;
+    const container = document.getElementById('questionsContainer');
+    const questionHtml = `
+        <div class="question-item mb-3 p-3 border rounded">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Вопрос ${questionCount}</h6>
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeQuestion(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Текст вопроса *</label>
+                <textarea class="form-control" name="questions[${questionCount}][text]" required></textarea>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-2">
+                    <input type="text" class="form-control" name="questions[${questionCount}][a]" placeholder="Вариант A *" required>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <input type="text" class="form-control" name="questions[${questionCount}][b]" placeholder="Вариант B *" required>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <input type="text" class="form-control" name="questions[${questionCount}][c]" placeholder="Вариант C">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <input type="text" class="form-control" name="questions[${questionCount}][d]" placeholder="Вариант D">
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-md-6">
+                    <label class="form-label">Правильный ответ *</label>
+                    <select class="form-control" name="questions[${questionCount}][correct]" required>
+                        <option value="a">A</option>
+                        <option value="b">B</option>
+                        <option value="c">C</option>
+                        <option value="d">D</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Баллы за вопрос</label>
+                    <input type="number" class="form-control" name="questions[${questionCount}][points]" value="1" min="1">
+                </div>
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', questionHtml);
+}
+
+function removeQuestion(button) {
+    if (document.querySelectorAll('.question-item').length > 1) {
+        button.closest('.question-item').remove();
+        // Renumber questions
+        const questions = document.querySelectorAll('.question-item');
+        questions.forEach((question, index) => {
+            question.querySelector('h6').textContent = `Вопрос ${index + 1}`;
+        });
+        questionCount = questions.length;
+    } else {
+        alert('Должен остаться хотя бы один вопрос');
+    }
+}
+
+// Add first question when modal opens
+document.getElementById('createQuizModal').addEventListener('show.bs.modal', function() {
+    if (questionCount === 0) {
+        addQuestion();
+    }
+});
+</script>
+<?php endif; ?>
+
+<style>
+.quiz-item {
+    border-left: 4px solid var(--primary-color);
+    background: var(--white);
+    border-radius: var(--border-radius-sm);
+    padding: 1.5rem;
+    transition: var(--transition);
+}
+
+.quiz-item:hover {
+    transform: translateX(5px);
+    box-shadow: var(--shadow);
+}
+
+.quiz-description {
+    color: var(--gray-text);
+    line-height: 1.5;
+}
+
+.slide-body {
+    min-height: 300px;
+    line-height: 1.6;
+}
+
+.slide-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--border-radius-sm);
+}
+
+.slide-body table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.slide-body table, .slide-body th, .slide-body td {
+    border: 1px solid var(--light-border);
+}
+
+.slide-body th, .slide-body td {
+    padding: 0.5rem;
+    text-align: left;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Keyboard navigation for slides
+    document.addEventListener('keydown', function(e) {
+        const currentSlide = <?= $currentSlide ?>;
+        const totalSlides = <?= $totalSlides ?>;
+        
+        if (e.key === 'ArrowLeft' && currentSlide > 1) {
+            window.location.href = `course.php?id=<?= $courseId ?>&slide=${currentSlide - 1}`;
+        } else if (e.key === 'ArrowRight' && currentSlide < totalSlides) {
+            window.location.href = `course.php?id=<?= $courseId ?>&slide=${currentSlide + 1}`;
+        }
+    });
+});
+</script>
+
+<?php
+// Подключаем footer
+includeTemplate('footer.php');
+?>
+пришли pages/quiz.php
+php
+<?php
+// templates/main/pages/quiz.php
+
+// Подключаем header
+includeTemplate('header.php', [
+    'pageTitle' => 'Тест: ' . $quiz['title']
+]);
+
+// Подключаем навигацию
+includeTemplate('navigation.php');
+?>
+
+<div class="container">
+    <!-- Quiz Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="h2 mb-2"><?= escape($quiz['title']) ?></h1>
+                            <?php if (!empty($quiz['description'])): ?>
+                            <div class="quiz-description mb-3">
+                                <?= $quiz['description'] ?>
+                            </div>
+                            <?php endif; ?>
+                            <div class="d-flex gap-3 flex-wrap">
+                                <span class="badge bg-primary">
+                                    <i class="bi bi-question-circle"></i> 
+                                    <?= count($questions) ?> вопросов
+                                </span>
+                                <span class="badge bg-info">
+                                    <i class="bi bi-clock"></i> 
+                                    Макс. баллов: <?= array_sum(array_column($questions, 'points')) ?>
+                                </span>
+                                <span class="badge bg-warning">
+                                    <i class="bi bi-exclamation-triangle"></i> 
+                                    Пройти можно только один раз
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <a href="course.php?id=<?= $courseId ?>" class="btn btn-outline-primary">
+                                <i class="bi bi-arrow-left"></i> Назад к курсу
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz Instructions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <h5 class="alert-heading">
+                    <i class="bi bi-info-circle"></i> Инструкция к тесту
+                </h5>
+                <ul class="mb-0">
+                    <li>Тест состоит из <?= count($questions) ?> вопросов</li>
+                    <li>Каждый вопрос имеет один правильный ответ</li>
+                    <li>Баллы за вопросы указаны рядом с каждым вопросом</li>
+                    <li>Тест можно пройти только один раз</li>
+                    <li>После отправки ответов вы сразу увидите результаты</li>
+                    <li>Не обновляйте страницу во время прохождения теста</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz Form -->
+    <form method="post" id="quizForm">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h3 class="mb-0">
+                            <i class="bi bi-pencil-square"></i> Вопросы теста
+                        </h3>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="badge bg-primary" id="progressCounter">
+                                1/<?= count($questions) ?>
+                            </span>
+                            <div class="progress" style="width: 100px; height: 6px;">
+                                <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <?php foreach ($questions as $index => $question): ?>
+                        <div class="question-item mb-5" id="question-<?= $question['id'] ?>">
+                            <div class="question-header mb-4">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <h4 class="text-primary mb-2">
+                                        Вопрос <?= $index + 1 ?>
+                                        <span class="badge bg-success ms-2">
+                                            <?= $question['points'] ?> балл(ов)
+                                        </span>
+                                    </h4>
+                                    <small class="text-muted">
+                                        Выберите один вариант ответа
+                                    </small>
+                                </div>
+                                <p class="question-text lead mb-0">
+                                    <?= nl2br(escape($question['question_text'])) ?>
+                                </p>
+                            </div>
+
+                            <div class="question-options">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <div class="option-card">
+                                            <input type="radio" 
+                                                   name="answers[<?= $question['id'] ?>]" 
+                                                   value="a" 
+                                                   id="q<?= $question['id'] ?>_a" 
+                                                   class="btn-check" 
+                                                   required>
+                                            <label class="btn btn-outline-primary w-100 text-start p-3" 
+                                                   for="q<?= $question['id'] ?>_a">
+                                                <span class="option-letter me-3 fw-bold">A</span>
+                                                <?= escape($question['option_a']) ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="option-card">
+                                            <input type="radio" 
+                                                   name="answers[<?= $question['id'] ?>]" 
+                                                   value="b" 
+                                                   id="q<?= $question['id'] ?>_b" 
+                                                   class="btn-check">
+                                            <label class="btn btn-outline-primary w-100 text-start p-3" 
+                                                   for="q<?= $question['id'] ?>_b">
+                                                <span class="option-letter me-3 fw-bold">B</span>
+                                                <?= escape($question['option_b']) ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <?php if (!empty($question['option_c'])): ?>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="option-card">
+                                            <input type="radio" 
+                                                   name="answers[<?= $question['id'] ?>]" 
+                                                   value="c" 
+                                                   id="q<?= $question['id'] ?>_c" 
+                                                   class="btn-check">
+                                            <label class="btn btn-outline-primary w-100 text-start p-3" 
+                                                   for="q<?= $question['id'] ?>_c">
+                                                <span class="option-letter me-3 fw-bold">C</span>
+                                                <?= escape($question['option_c']) ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <?php endif; ?>
+                                    <?php if (!empty($question['option_d'])): ?>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="option-card">
+                                            <input type="radio" 
+                                                   name="answers[<?= $question['id'] ?>]" 
+                                                   value="d" 
+                                                   id="q<?= $question['id'] ?>_d" 
+                                                   class="btn-check">
+                                            <label class="btn btn-outline-primary w-100 text-start p-3" 
+                                                   for="q<?= $question['id'] ?>_d">
+                                                <span class="option-letter me-3 fw-bold">D</span>
+                                                <?= escape($question['option_d']) ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+
+                            <!-- Navigation between questions -->
+                            <div class="question-navigation mt-4 pt-3 border-top">
+                                <div class="d-flex justify-content-between">
+                                    <?php if ($index > 0): ?>
+                                    <button type="button" class="btn btn-outline-primary" onclick="scrollToQuestion(<?= $index - 1 ?>)">
+                                        <i class="bi bi-chevron-left"></i> Предыдущий вопрос
+                                    </button>
+                                    <?php else: ?>
+                                    <div></div>
+                                    <?php endif; ?>
+
+                                    <?php if ($index < count($questions) - 1): ?>
+                                    <button type="button" class="btn btn-primary" onclick="scrollToQuestion(<?= $index + 1 ?>)">
+                                        Следующий вопрос <i class="bi bi-chevron-right"></i>
+                                    </button>
+                                    <?php else: ?>
+                                    <button type="submit" class="btn btn-success btn-lg">
+                                        <i class="bi bi-check-circle"></i> Завершить тест
+                                    </button>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Quick Navigation Panel -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="mb-3">
+                        <i class="bi bi-list-ol"></i> Быстрая навигация по вопросам
+                    </h5>
+                    <div class="d-flex flex-wrap gap-2" id="quickNav">
+                        <?php foreach ($questions as $index => $question): ?>
+                        <a href="#question-<?= $question['id'] ?>" 
+                           class="btn btn-sm btn-outline-primary question-nav-btn"
+                           data-question-index="<?= $index ?>">
+                            <?= $index + 1 ?>
+                        </a>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.question-item {
+    scroll-margin-top: 20px;
+}
+
+.question-text {
+    font-size: 1.1rem;
+    line-height: 1.6;
+}
+
+.option-card {
+    position: relative;
+}
+
+.option-card .btn {
+    border: 2px solid #dee2e6;
+    transition: all 0.3s ease;
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.option-card .btn-check:checked + .btn {
+    border-color: var(--primary-color);
+    background-color: rgba(52, 152, 219, 0.1);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.option-card .btn:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-1px);
+}
+
+.option-letter {
+    width: 30px;
+    height: 30px;
+    background: var(--primary-color);
+    color: white;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+}
+
+.question-nav-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.question-nav-btn.active {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.quiz-description {
+    line-height: 1.6;
+}
+
+.quiz-description img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--border-radius-sm);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const questions = document.querySelectorAll('.question-item');
+    const progressCounter = document.getElementById('progressCounter');
+    const progressBar = document.getElementById('progressBar');
+    const navButtons = document.querySelectorAll('.question-nav-btn');
+    const quizForm = document.getElementById('quizForm');
+
+    // Initialize progress
+    updateProgress();
+
+    // Update progress when answers are selected
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', updateProgress);
+    });
+
+    // Form submission validation
+    quizForm.addEventListener('submit', function(e) {
+        const unansweredQuestions = getUnansweredQuestions();
+        
+        if (unansweredQuestions.length > 0) {
+            e.preventDefault();
+            
+            const confirmMessage = unansweredQuestions.length === 1 
+                ? 'Остался 1 неотвеченный вопрос. Вы уверены, что хотите завершить тест?'
+                : `Осталось ${unansweredQuestions.length} неотвеченных вопросов. Вы уверены, что хотите завершить тест?`;
+            
+            if (confirm(confirmMessage)) {
+                // Allow form submission
+                return true;
+            } else {
+                // Scroll to first unanswered question
+                scrollToQuestion(unansweredQuestions[0]);
+            }
+        }
+    });
+
+    // Keyboard navigation
+    document.addEventListener('keydown', function(e) {
+        const currentQuestion = getCurrentQuestionIndex();
+        
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            if (currentQuestion > 0) {
+                scrollToQuestion(currentQuestion - 1);
+            }
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            if (currentQuestion < questions.length - 1) {
+                scrollToQuestion(currentQuestion + 1);
+            }
+        }
+    });
+
+    // Intersection Observer for active question tracking
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const questionIndex = Array.from(questions).indexOf(entry.target);
+                setActiveQuestion(questionIndex);
+            }
+        });
+    }, { 
+        threshold: 0.5,
+        rootMargin: '-20% 0px -20% 0px'
+    });
+
+    questions.forEach(question => observer.observe(question));
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        const total = questions.length;
+        const percentage = (answered / total) * 100;
+        
+        progressCounter.textContent = `${answered}/${total}`;
+        progressBar.style.width = `${percentage}%`;
+        
+        // Update nav buttons
+        questions.forEach((question, index) => {
+            const questionId = question.id.replace('question-', '');
+            const isAnswered = document.querySelector(`input[name="answers[${questionId}]"]:checked`);
+            const navBtn = document.querySelector(`.question-nav-btn[data-question-index="${index}"]`);
+            
+            if (navBtn) {
+                if (isAnswered) {
+                    navBtn.classList.add('btn-success');
+                    navBtn.classList.remove('btn-outline-primary');
+                } else {
+                    navBtn.classList.remove('btn-success');
+                    navBtn.classList.add('btn-outline-primary');
+                }
+            }
+        });
+    }
+
+    function scrollToQuestion(index) {
+        questions[index].scrollIntoView({ 
+            behavior: 'smooth',
+            block: 'start'
+        });
+    }
+
+    function setActiveQuestion(index) {
+        navButtons.forEach(btn => btn.classList.remove('active'));
+        const activeBtn = document.querySelector(`.question-nav-btn[data-question-index="${index}"]`);
+        if (activeBtn) {
+            activeBtn.classList.add('active');
+        }
+    }
+
+    function getCurrentQuestionIndex() {
+        for (let i = 0; i < questions.length; i++) {
+            const rect = questions[i].getBoundingClientRect();
+            if (rect.top >= 0 && rect.top <= window.innerHeight / 2) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    function getUnansweredQuestions() {
+        const unanswered = [];
+        questions.forEach((question, index) => {
+            const questionId = question.id.replace('question-', '');
+            const isAnswered = document.querySelector(`input[name="answers[${questionId}]"]:checked`);
+            if (!isAnswered) {
+                unanswered.push(index);
+            }
+        });
+        return unanswered;
+    }
+
+    // Auto-save progress (optional)
+    let autoSaveTimer;
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                // Here you could implement auto-save to localStorage
+                console.log('Auto-save triggered');
+            }, 1000);
+        });
+    });
+
+    // Warn before leaving page
+    window.addEventListener('beforeunload', function(e) {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        if (answered > 0) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+});
+</script>
+
+<?php
+// Подключаем footer
+includeTemplate('footer.php');
+?>
+пришли pages/admin.php
+php
+<?php
+// templates/main/pages/admin.php
+
+// Подключаем header
+includeTemplate('header.php', [
+    'pageTitle' => 'Админ-панель'
+]);
+
+// Подключаем навигацию
+includeTemplate('navigation.php');
+?>
+
+<div class="container">
+    <!-- Admin Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="h2 mb-2">
+                                <i class="bi bi-gear-fill"></i> Админ-панель
+                            </h1>
+                            <p class="lead mb-0 opacity-75">
+                                Управление пользователями, курсами и учебными материалами
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <div class="stats-card" style="background: rgba(255,255,255,0.2);">
+                                <div class="stats-number"><?= count($users) ?></div>
+                                <div class="stats-label">Всего пользователей</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    <?php if ($adminMessage): ?>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-<?= $messageType === 'error' ? 'danger' : ($messageType === 'success' ? 'success' : 'info') ?> alert-dismissible fade show">
+                <i class="bi bi-<?= $messageType === 'error' ? 'exclamation-triangle' : ($messageType === 'success' ? 'check-circle' : 'info-circle') ?> me-2"></i>
+                <?= escape($adminMessage) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Admin Tabs -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <ul class="nav nav-tabs card-header-tabs" id="adminTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link <?= $activeTab === 'create' ? 'active' : '' ?>" 
+                                    id="create-tab" 
+                                    data-bs-toggle="tab" 
+                                    data-bs-target="#create" 
+                                    type="button" 
+                                    role="tab">
+                                <i class="bi bi-plus-circle me-2"></i>Создать
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link <?= $activeTab === 'users' ? 'active' : '' ?>" 
+                                    id="users-tab" 
+                                    data-bs-toggle="tab" 
+                                    data-bs-target="#users" 
+                                    type="button" 
+                                    role="tab">
+                                <i class="bi bi-people me-2"></i>Пользователи
+                                <span class="badge bg-primary ms-1"><?= count($users) ?></span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link <?= $activeTab === 'courses' ? 'active' : '' ?>" 
+                                    id="courses-tab" 
+                                    data-bs-toggle="tab" 
+                                    data-bs-target="#courses" 
+                                    type="button" 
+                                    role="tab">
+                                <i class="bi bi-journals me-2"></i>Курсы
+                                <span class="badge bg-primary ms-1"><?= count($courses) ?></span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body">
+                    <div class="tab-content" id="adminTabContent">
+                        
+                        <!-- Create Tab -->
+                        <div class="tab-pane fade <?= $activeTab === 'create' ? 'show active' : '' ?>" 
+                             id="create" 
+                             role="tabpanel">
+                            <div class="row">
+                                <!-- Create User -->
+                                <div class="col-md-6 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-success text-white">
+                                            <h5 class="mb-0">
+                                                <i class="bi bi-person-plus"></i> Создать пользователя
+                                            </h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <form method="post">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Логин *</label>
+                                                    <input type="text" class="form-control" name="username" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Email</label>
+                                                    <input type="email" class="form-control" name="email" placeholder="Необязательно">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Пароль *</label>
+                                                    <input type="password" class="form-control" name="password" required>
+                                                </div>
+                                                <div class="row mb-3">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label">Имя *</label>
+                                                        <input type="text" class="form-control" name="first_name" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label">Фамилия *</label>
+                                                        <input type="text" class="form-control" name="last_name" required>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Роль *</label>
+                                                    <select class="form-control" name="role" required>
+                                                        <option value="student">Студент</option>
+                                                        <option value="admin">Администратор</option>
+                                                    </select>
+                                                </div>
+                                                <button type="submit" name="create_user" class="btn btn-success w-100">
+                                                    <i class="bi bi-person-plus"></i> Создать пользователя
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Create Course -->
+                                <div class="col-md-6 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-primary text-white">
+                                            <h5 class="mb-0">
+                                                <i class="bi bi-journal-plus"></i> Создать курс
+                                            </h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <form method="post">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Название курса *</label>
+                                                    <input type="text" class="form-control" name="title" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Описание курса *</label>
+                                                    <textarea class="form-control" name="description" rows="4" required></textarea>
+                                                </div>
+                                                <button type="submit" name="create_course" class="btn btn-primary w-100">
+                                                    <i class="bi bi-journal-plus"></i> Создать курс
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Quick Stats -->
+                            <div class="row mt-4">
+                                <div class="col-md-3 mb-3">
+                                    <div class="stats-card" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+                                        <div class="stats-number"><?= $userModel->getUsersCount() ?></div>
+                                        <div class="stats-label">Всего пользователей</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="stats-card" style="background: linear-gradient(135deg, #f093fb, #f5576c);">
+                                        <div class="stats-number"><?= $userModel->getStudentsCount() ?></div>
+                                        <div class="stats-label">Студентов</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="stats-card" style="background: linear-gradient(135deg, #4facfe, #00f2fe);">
+                                        <div class="stats-number"><?= $courseModel->getCoursesCount() ?></div>
+                                        <div class="stats-label">Курсов</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <div class="stats-card" style="background: linear-gradient(135deg, #43e97b, #38f9d7);">
+                                        <div class="stats-number"><?= $quizModel->getQuizzesCount() ?></div>
+                                        <div class="stats-label">Тестов</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Users Tab -->
+                        <div class="tab-pane fade <?= $activeTab === 'users' ? 'show active' : '' ?>" 
+                             id="users" 
+                             role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h4 class="mb-0">Управление пользователями</h4>
+                                <div class="d-flex gap-2">
+                                    <input type="text" class="form-control" id="userSearch" placeholder="Поиск пользователей...">
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="usersTable">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Логин</th>
+                                            <th>Имя</th>
+                                            <th>Фамилия</th>
+                                            <th>Email</th>
+                                            <th>Роль</th>
+                                            <th>Баллы</th>
+                                            <th>Дата регистрации</th>
+                                            <th>Действия</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($users as $user): ?>
+                                        <tr>
+                                            <td><?= $user['id'] ?></td>
+                                            <td>
+                                                <strong><?= escape($user['username']) ?></strong>
+                                            </td>
+                                            <td><?= escape($user['first_name']) ?></td>
+                                            <td><?= escape($user['last_name']) ?></td>
+                                            <td>
+                                                <?= $user['email'] ? escape($user['email']) : '<span class="text-muted">не указан</span>' ?>
+                                            </td>
+                                            <td>
+                                                <span class="badge <?= $user['role'] === 'admin' ? 'bg-danger' : 'bg-primary' ?>">
+                                                    <?= $user['role'] === 'admin' ? 'Админ' : 'Студент' ?>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-success"><?= $user['total_points'] ?></span>
+                                            </td>
+                                            <td>
+                                                <?= date('d.m.Y', strtotime($user['created_at'])) ?>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" 
+                                                            class="btn btn-warning" 
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#editUserModal"
+                                                            data-userid="<?= $user['id'] ?>"
+                                                            data-username="<?= escape($user['username']) ?>"
+                                                            data-email="<?= escape($user['email'] ?? '') ?>"
+                                                            data-firstname="<?= escape($user['first_name']) ?>"
+                                                            data-lastname="<?= escape($user['last_name']) ?>"
+                                                            data-role="<?= $user['role'] ?>">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </button>
+                                                    <?php if ($user['id'] != $_SESSION['user_id']): ?>
+                                                    <a href="?delete_user=<?= $user['id'] ?>" 
+                                                       class="btn btn-danger"
+                                                       onclick="return confirm('Вы уверены, что хотите удалить пользователя <?= escape($user['username']) ?>?')">
+                                                        <i class="bi bi-trash"></i>
+                                                    </a>
+                                                    <?php else: ?>
+                                                    <button class="btn btn-secondary" disabled title="Нельзя удалить себя">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Users Summary -->
+                            <div class="row mt-4">
+                                <div class="col-md-4">
+                                    <div class="card bg-primary text-white">
+                                        <div class="card-body text-center">
+                                            <h3><?= $userModel->getUsersCount() ?></h3>
+                                            <p class="mb-0">Всего пользователей</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-success text-white">
+                                        <div class="card-body text-center">
+                                            <h3><?= $userModel->getStudentsCount() ?></h3>
+                                            <p class="mb-0">Студентов</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-danger text-white">
+                                        <div class="card-body text-center">
+                                            <h3><?= $userModel->getAdminsCount() ?></h3>
+                                            <p class="mb-0">Администраторов</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Courses Tab -->
+                        <div class="tab-pane fade <?= $activeTab === 'courses' ? 'show active' : '' ?>" 
+                             id="courses" 
+                             role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h4 class="mb-0">Управление курсами</h4>
+                                <a href="?tab=create" class="btn btn-primary">
+                                    <i class="bi bi-plus-circle"></i> Создать курс
+                                </a>
+                            </div>
+
+                            <div class="row">
+                                <?php foreach ($courses as $course): ?>
+                                <div class="col-md-6 col-lg-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0"><?= escape($course['title']) ?></h6>
+                                            <span class="badge bg-info">
+                                                <?= $course['student_count'] ?? 0 ?> студентов
+                                            </span>
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="card-text text-muted small">
+                                                <?= !empty($course['description']) ? escape($course['description']) : 'Описание отсутствует' ?>
+                                            </p>
+                                            <div class="course-meta small text-muted mb-3">
+                                                <div>
+                                                    <i class="bi bi-person"></i> 
+                                                    Создатель: <?= escape($course['first_name'] . ' ' . $course['last_name']) ?>
+                                                </div>
+                                                <div>
+                                                    <i class="bi bi-calendar"></i> 
+                                                    Создан: <?= date('d.m.Y', strtotime($course['created_at'])) ?>
+                                                </div>
+                                                <?php if (isset($course['quiz_count'])): ?>
+                                                <div>
+                                                    <i class="bi bi-question-circle"></i> 
+                                                    Тестов: <?= $course['quiz_count'] ?>
+                                                </div>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                        <div class="card-footer bg-transparent">
+                                            <div class="d-flex gap-2 flex-wrap">
+                                                <a href="course.php?id=<?= $course['id'] ?>" class="btn btn-primary btn-sm">
+                                                    <i class="bi bi-eye"></i> Просмотр
+                                                </a>
+                                                <a href="edit_course.php?id=<?= $course['id'] ?>" class="btn btn-warning btn-sm">
+                                                    <i class="bi bi-pencil"></i> Редактировать
+                                                </a>
+                                                <a href="edit_slides.php?id=<?= $course['id'] ?>" class="btn btn-info btn-sm">
+                                                    <i class="bi bi-images"></i> Слайды
+                                                </a>
+                                                <a href="?delete_course=<?= $course['id'] ?>" 
+                                                   class="btn btn-danger btn-sm"
+                                                   onclick="return confirm('Вы уверены, что хотите удалить курс \"<?= escape($course['title']) ?>\"?')">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+
+                            <?php if (empty($courses)): ?>
+                            <div class="text-center py-5">
+                                <i class="bi bi-journals text-muted" style="font-size: 4rem;"></i>
+                                <h4 class="text-muted mt-3">Курсы не созданы</h4>
+                                <p class="text-muted">Создайте первый курс чтобы начать работу</p>
+                                <a href="?tab=create" class="btn btn-primary">
+                                    <i class="bi bi-plus-circle"></i> Создать курс
+                                </a>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editUserModalLabel">Редактировать пользователя</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" id="editUserForm">
+                <div class="modal-body">
+                    <input type="hidden" name="user_id" id="edit_user_id">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Логин *</label>
+                        <input type="text" class="form-control" id="edit_username" name="username" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="edit_email" name="email" placeholder="Необязательно">
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Имя *</label>
+                            <input type="text" class="form-control" id="edit_first_name" name="first_name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Фамилия *</label>
+                            <input type="text" class="form-control" id="edit_last_name" name="last_name" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Новый пароль</label>
+                        <input type="password" class="form-control" id="edit_password" name="password" placeholder="Оставьте пустым, если не нужно менять">
+                        <div class="form-text">Введите новый пароль только если хотите его изменить</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Роль</label>
+                        <div>
+                            <span class="badge bg-secondary" id="display_role"></span>
+                        </div>
+                        <div class="form-text">Роль нельзя изменить через это окно</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" name="update_user" class="btn btn-primary">Сохранить изменения</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // User search functionality
+    const userSearch = document.getElementById('userSearch');
+    const usersTable = document.getElementById('usersTable');
+    
+    if (userSearch && usersTable) {
+        userSearch.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const rows = usersTable.querySelectorAll('tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+    }
+
+    // Edit User Modal
+    const editUserModal = document.getElementById('editUserModal');
+    if (editUserModal) {
+        editUserModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            
+            const userId = button.getAttribute('data-userid');
+            const username = button.getAttribute('data-username');
+            const email = button.getAttribute('data-email');
+            const firstName = button.getAttribute('data-firstname');
+            const lastName = button.getAttribute('data-lastname');
+            const role = button.getAttribute('data-role');
+            
+            const modal = this;
+            modal.querySelector('#edit_user_id').value = userId;
+            modal.querySelector('#edit_username').value = username;
+            modal.querySelector('#edit_email').value = email;
+            modal.querySelector('#edit_first_name').value = firstName;
+            modal.querySelector('#edit_last_name').value = lastName;
+            modal.querySelector('#display_role').textContent = role === 'admin' ? 'Администратор' : 'Студент';
+        });
+    }
+
+    // Tab persistence
+    const adminTabs = document.querySelectorAll('#adminTabs button[data-bs-toggle="tab"]');
+    adminTabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            const tabId = this.getAttribute('data-bs-target').substring(1);
+            history.replaceState(null, null, `?tab=${tabId}`);
+        });
+    });
+
+    // Auto-focus on search when switching to users tab
+    const usersTab = document.getElementById('users-tab');
+    if (usersTab) {
+        usersTab.addEventListener('click', function() {
+            setTimeout(() => {
+                const searchInput = document.getElementById('userSearch');
+                if (searchInput) {
+                    searchInput.focus();
+                }
+            }, 100);
+        });
+    }
+});
+</script>
+
+<?php
+// Подключаем footer
+includeTemplate('footer.php');
+?>
