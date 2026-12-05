@@ -1,0 +1,1412 @@
+Source: Вставленный текст(20261205-044230).txt
+Upload: unknown
+Historical transcript; sensitive configuration redacted.
+
+Исправление 2: Обновите navigation.php
+php
+<?php
+// templates/main/navigation.php
+?>
+
+<!-- Navigation Component -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="<?= SITE_URL ?>">
+            <i class="bi bi-mortarboard-fill"></i> <?= SITE_NAME ?>
+        </a>
+        
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="mainNavbar">
+            <!-- Left Navigation -->
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link <?= basename($_SERVER['PHP_SELF']) === 'index.php' ? 'active' : '' ?>" 
+                       href="index.php">
+                        <i class="bi bi-house"></i> Главная
+                    </a>
+                </li>
+                
+                <?php if (isLoggedIn()): ?>
+                <!-- Courses Dropdown -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-journals"></i> Курсы
+                    </a>
+                    <ul class="dropdown-menu">
+                        <?php if (!empty($userCourses)): ?>
+                            <?php foreach ($userCourses as $course): ?>
+                            <li>
+                                <a class="dropdown-item" href="course.php?id=<?= $course['id'] ?>">
+                                    <?= escape($course['title']) ?>
+                                    <?php if (isAdmin()): ?>
+                                    <small class="text-muted">(<?= $course['student_count'] ?? 0 ?> студентов)</small>
+                                    <?php endif; ?>
+                                </a>
+                            </li>
+                            <?php endforeach; ?>
+                            <li><hr class="dropdown-divider"></li>
+                        <?php endif; ?>
+                        
+                        <?php if (isAdmin()): ?>
+                        <li>
+                            <a class="dropdown-item text-success" href="admin.php?tab=courses">
+                                <i class="bi bi-plus-circle"></i> Управление курсами
+                            </a>
+                        </li>
+                        <?php endif; ?>
+                    </ul>
+                </li>
+                <?php endif; ?>
+                
+                <?php if (isAdmin()): ?>
+                <li class="nav-item">
+                    <a class="nav-link <?= basename($_SERVER['PHP_SELF']) === 'admin.php' ? 'active' : '' ?>" 
+                       href="admin.php">
+                        <i class="bi bi-gear"></i> Админка
+                    </a>
+                </li>
+                <?php endif; ?>
+            </ul>
+            
+            <!-- Right Navigation -->
+            <ul class="navbar-nav">
+                <?php if (isLoggedIn()): ?>
+                <!-- User Dropdown -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle"></i> 
+                        <?= escape($_SESSION['first_name'] . ' ' . $_SESSION['last_name']) ?>
+                        <?php if (isAdmin()): ?>
+                        <span class="badge bg-danger ms-1">Admin</span>
+                        <?php else: ?>
+                        <span class="badge bg-primary ms-1">Student</span>
+                        <?php endif; ?>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" href="profile.php">
+                                <i class="bi bi-person"></i> Мой профиль
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="profile.php#results">
+                                <i class="bi bi-graph-up"></i> Мои результаты
+                            </a>
+                        </li>
+                        
+                        <?php if (isAdmin()): ?>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-warning" href="admin.php?tab=create">
+                                <i class="bi bi-plus-circle"></i> Создать
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item text-info" href="admin.php?tab=users">
+                                <i class="bi bi-people"></i> Пользователи
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item text-info" href="admin.php?tab=courses">
+                                <i class="bi bi-journals"></i> Курсы
+                            </a>
+                        </li>
+                        <?php endif; ?>
+                        
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-danger" href="logout.php">
+                                <i class="bi bi-box-arrow-right"></i> Выйти
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                
+                <!-- Notifications (placeholder) -->
+                <li class="nav-item">
+                    <a class="nav-link position-relative" href="#" title="Уведомления">
+                        <i class="bi bi-bell"></i>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            0
+                        </span>
+                    </a>
+                </li>
+                
+                <?php else: ?>
+                <!-- Guest Navigation -->
+                <li class="nav-item">
+                    <a class="nav-link <?= basename($_SERVER['PHP_SELF']) === 'login.php' ? 'active' : '' ?>" 
+                       href="login.php">
+                        <i class="bi bi-box-arrow-in-right"></i> Войти
+                    </a>
+                </li>
+                <?php endif; ?>
+            </ul>
+            
+            <!-- Search Form -->
+            <?php if (isLoggedIn() && basename($_SERVER['PHP_SELF']) === 'index.php'): ?>
+            <form class="d-flex ms-3" method="get" action="index.php">
+                <div class="input-group">
+                    <input type="text" class="form-control" placeholder="Поиск курсов..." name="search" 
+                           value="<?= escape($_GET['search'] ?? '') ?>">
+                    <button class="btn btn-outline-light" type="submit">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </form>
+            <?php endif; ?>
+        </div>
+    </div>
+</nav>
+
+<!-- Breadcrumbs -->
+<?php if (isLoggedIn() && basename($_SERVER['PHP_SELF']) !== 'index.php'): ?>
+<div class="bg-light border-bottom">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="py-2">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item">
+                    <a href="index.php" class="text-decoration-none">
+                        <i class="bi bi-house"></i> Главная
+                    </a>
+                </li>
+                
+                <?php
+                $currentPage = basename($_SERVER['PHP_SELF']);
+                $pageTitles = [
+                    'profile.php' => 'Мой профиль',
+                    'course.php' => 'Курс',
+                    'quiz.php' => 'Тест',
+                    'admin.php' => 'Админ-панель',
+                    'edit_course.php' => 'Редактирование курса',
+                    'edit_quiz.php' => 'Редактирование теста',
+                    'edit_slides.php' => 'Управление слайдами'
+                ];
+                
+                if (isset($pageTitles[$currentPage])):
+                    $title = $pageTitles[$currentPage];
+                    
+                    // Для страниц с динамическими названиями
+                    if ($currentPage === 'course.php' && isset($course)):
+                        $title = escape($course['title']);
+                    elseif ($currentPage === 'quiz.php' && isset($quiz)):
+                        $title = 'Тест: ' . escape($quiz['title']);
+                    elseif ($currentPage === 'edit_course.php' && isset($course)):
+                        $title = 'Редактирование: ' . escape($course['title']);
+                    elseif ($currentPage === 'edit_quiz.php' && isset($quiz)):
+                        $title = 'Редактирование: ' . escape($quiz['title']);
+                    endif;
+                ?>
+                <li class="breadcrumb-item active" aria-current="page">
+                    <?= $title ?>
+                </li>
+                <?php endif; ?>
+            </ol>
+        </nav>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Quick Stats Bar (for Admin) -->
+<?php if (isAdmin() && basename($_SERVER['PHP_SELF']) === 'index.php'): ?>
+<div class="bg-primary text-white">
+    <div class="container">
+        <div class="row py-2">
+            <div class="col-md-3 text-center">
+                <small class="d-block fw-bold"><?= $stats['users_count'] ?? 0 ?></small>
+                <small>Пользователей</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <small class="d-block fw-bold"><?= $stats['students_count'] ?? 0 ?></small>
+                <small>Студентов</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <small class="d-block fw-bold"><?= $stats['courses_count'] ?? 0 ?></small>
+                <small>Курсов</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <small class="d-block fw-bold"><?= $stats['quizzes_count'] ?? 0 ?></small>
+                <small>Тестов</small>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+🔧 Ключевые изменения:
+В index.php:
+
+Добавлена подготовка статистики в массиве $stats
+
+Добавлена обработка ошибок для статистики
+
+Передаются все необходимые данные в шаблон
+
+В navigation.php:
+
+Убраны прямые вызовы методов моделей ($userModel->getUsersCount())
+
+Используется подготовленный массив $stats
+
+Добавлены проверки на существование данных
+
+Теперь навигация будет использовать предварительно подготовленные данные, а не создавать модели самостоятельно, что устраняет ошибку "Call to a member function on null".
+
+на странице https://test.iksik.ru/index.php в блоке Последние попытки тестов появляется ошибка Fatal error: Uncaught PDOException: SQLSTATE[42000]: Syntax error or access violation: 1064 in /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/classes/Quiz.php:280 Stack trace: #0 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/classes/Quiz.php(280): PDOStatement->execute(Array) #1 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/templates/main/pages/index.php(255): Quiz->getRecentAttempts(5) #2 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/config.php(76): include('/var/www/vhosts...') #3 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/index.php(112): includeTemplate('pages/index.php', Array) #4 {main} thrown in /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/classes/Quiz.php on line 280
+Ошибка в SQL запросе метода getRecentAttempts() в классе Quiz.php. Давайте исправим это:
+
+🔧 Исправление метода getRecentAttempts() в Quiz.php
+php
+// classes/Quiz.php
+
+public function getRecentAttempts($limit = 10, $userId = null) {
+    $sql = "SELECT qa.*, u.first_name, u.last_name, q.title as quiz_title, c.title as course_title
+            FROM quiz_attempts qa
+            INNER JOIN users u ON qa.student_id = u.id
+            INNER JOIN quizzes q ON qa.quiz_id = q.id
+            INNER JOIN courses c ON q.course_id = c.id";
+    
+    // Если указан конкретный пользователь
+    if ($userId) {
+        $sql .= " WHERE qa.student_id = ?";
+    }
+    
+    $sql .= " ORDER BY qa.attempted_at DESC LIMIT ?";
+    
+    $stmt = $this->pdo->prepare($sql);
+    
+    if ($userId) {
+        $stmt->execute([$userId, $limit]);
+    } else {
+        $stmt->execute([$limit]);
+    }
+    
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+🔧 Альтернативное исправление (если выше не работает):
+php
+public function getRecentAttempts($limit = 10, $userId = null) {
+    try {
+        $sql = "SELECT qa.*, u.first_name, u.last_name, q.title as quiz_title, c.title as course_title
+                FROM quiz_attempts qa
+                INNER JOIN users u ON qa.student_id = u.id
+                INNER JOIN quizzes q ON qa.quiz_id = q.id
+                INNER JOIN courses c ON q.course_id = c.id";
+        
+        $params = [];
+        
+        if ($userId) {
+            $sql .= " WHERE qa.student_id = ?";
+            $params[] = $userId;
+        }
+        
+        $sql .= " ORDER BY qa.attempted_at DESC LIMIT ?";
+        $params[] = (int)$limit;
+        
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+    } catch (PDOException $e) {
+        error_log("Ошибка в getRecentAttempts: " . $e->getMessage());
+        return [];
+    }
+}
+🔧 Временное решение - закомментируйте проблемный блок в index.php:
+Если нужно быстро починить главную страницу, временно закомментируйте блок с последними попытками в templates/main/pages/index.php:
+
+php
+<!-- Recent Activity for Admin -->
+<?php if (isAdmin()): ?>
+<div class="row mt-5">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-clock"></i> Последние попытки тестов
+                </h5>
+            </div>
+            <div class="card-body">
+                <?php
+                /*
+                // Временно закомментировано из-за ошибки в БД
+                $recentAttempts = $quizModel->getRecentAttempts(5);
+                if (!empty($recentAttempts)):
+                ?>
+                <div class="list-group list-group-flush">
+                    <?php foreach ($recentAttempts as $attempt): ?>
+                    <div class="list-group-item px-0">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1"><?= escape($attempt['first_name'] . ' ' . $attempt['last_name']) ?></h6>
+                            <small class="text-muted">
+                                <?= date('H:i', strtotime($attempt['attempted_at'])) ?>
+                            </small>
+                        </div>
+                        <p class="mb-1 small">
+                            Тест: "<?= escape($attempt['quiz_title']) ?>"
+                        </p>
+                        <small class="text-muted">
+                            Курс: <?= escape($attempt['course_title']) ?> | 
+                            Баллы: <strong><?= $attempt['score'] ?></strong>
+                        </small>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php else: ?>
+                <p class="text-muted text-center mb-0">Попытки тестов отсутствуют</p>
+                <?php endif; */
+                ?>
+                <p class="text-muted text-center mb-0">Функция временно отключена</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-trophy"></i> Лучшие студенты
+                </h5>
+            </div>
+            <div class="card-body">
+                <?php
+                $topStudents = $userModel->getTopStudents(5);
+                if (!empty($topStudents)):
+                ?>
+                <div class="list-group list-group-flush">
+                    <?php foreach ($topStudents as $index => $student): ?>
+                    <div class="list-group-item px-0">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">
+                                    <span class="badge bg-primary me-2">#<?= $index + 1 ?></span>
+                                    <?= escape($student['first_name'] . ' ' . $student['last_name']) ?>
+                                </h6>
+                                <small class="text-muted">@<?= escape($student['username']) ?></small>
+                            </div>
+                            <span class="badge bg-success"><?= $student['total_points'] ?> баллов</span>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php else: ?>
+                <p class="text-muted text-center mb-0">Нет данных о студентах</p>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+🔧 Проверка структуры таблиц:
+Также проверьте, что все необходимые таблицы существуют в БД. Выполните этот SQL запрос для проверки:
+
+sql
+SHOW TABLES LIKE 'quiz_attempts';
+SHOW TABLES LIKE 'users';
+SHOW TABLES LIKE 'quizzes'; 
+SHOW TABLES LIKE 'courses';
+Если какая-то таблица отсутствует, нужно выполнить SQL скрипт создания базы данных заново.
+
+🚀 Рекомендую:
+Сначала применить исправление метода getRecentAttempts() в Quiz.php
+
+Если ошибка останется - временно закомментировать блок в index.php
+
+Проверить существование таблиц в БД
+
+Попробуйте сначала исправить метод в Quiz.php - это должно решить проблему!
+
+на странице https://test.iksik.ru/course.php?id=1 в блоке Тесты курса появляется ошибка Fatal error: Uncaught Error: Call to a member function hasAttempted() on null in /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/templates/main/components/quiz_list.php:26 Stack trace: #0 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/config.php(76): include() #1 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/templates/main/pages/course.php(171): includeTemplate('components/quiz...', Array) #2 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/config.php(76): include('/var/www/vhosts...') #3 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/course.php(86): includeTemplate('pages/course.ph...', Array) #4 {main} thrown in /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/templates/main/components/quiz_list.php on line 26
+Ошибка возникает потому, что $quizModel не передается в компонент quiz_list.php. Давайте исправим это:
+
+🔧 Исправление 1: Обновите course.php (корневой файл)
+php
+<?php
+// course.php (корневой файл)
+require_once 'config.php';
+
+if (!isLoggedIn()) {
+    redirect('login.php');
+}
+
+// Проверяем подключение к БД
+global $pdo;
+if ($pdo === null) {
+    die("Ошибка: подключение к базе данных не установлено.");
+}
+
+$courseId = $_GET['id'] ?? 0;
+
+// Инициализация моделей
+$quizModel = new Quiz($pdo);
+$courseModel = new Course($pdo);
+$slideModel = new Slide($pdo);
+
+// Получение информации о курсе
+$course = $courseModel->getById($courseId);
+if (!$course) {
+    die("Курс не найден");
+}
+
+// Получение слайдов курса
+$slides = $slideModel->getByCourse($courseId);
+$currentSlide = $_GET['slide'] ?? 1;
+$totalSlides = count($slides);
+
+// Проверка существования текущего слайда
+if ($currentSlide > $totalSlides) {
+    $currentSlide = 1;
+}
+
+$currentSlideData = null;
+if ($totalSlides > 0) {
+    $currentSlideData = $slides[$currentSlide - 1];
+}
+
+// Запись студента на курс
+if (isset($_POST['enroll']) && !isAdmin()) {
+    $courseModel->enrollStudent($courseId, $_SESSION['user_id']);
+    redirect("course.php?id=$courseId");
+}
+
+// Создание теста (только для админа)
+if (isset($_POST['create_quiz']) && isAdmin()) {
+    try {
+        $quizId = $quizModel->create($courseId, $_POST['title'], $_POST['description'], $_SESSION['user_id']);
+        
+        // Добавление вопросов
+        $questions = $_POST['questions'];
+        foreach ($questions as $question) {
+            if (!empty($question['text'])) {
+                $quizModel->addQuestion(
+                    $quizId,
+                    $question['text'],
+                    $question['a'],
+                    $question['b'],
+                    $question['c'] ?? '',
+                    $question['d'] ?? '',
+                    $question['correct'],
+                    $question['points'] ?? 1
+                );
+            }
+        }
+        $_SESSION['message'] = "Тест успешно создан";
+        $_SESSION['message_type'] = 'success';
+        redirect("course.php?id=$courseId");
+    } catch (Exception $e) {
+        $_SESSION['message'] = "Ошибка при создании теста: " . $e->getMessage();
+        $_SESSION['message_type'] = 'error';
+    }
+}
+
+// Получение данных для отображения
+$quizzes = $quizModel->getByCourse($courseId);
+$students = $courseModel->getStudents($courseId);
+$isEnrolled = in_array($_SESSION['user_id'], array_column($students, 'id'));
+
+// Подготовка данных для шаблона
+$templateData = [
+    'course' => $course,
+    'courseId' => $courseId,
+    'quizzes' => $quizzes,
+    'students' => $students,
+    'isEnrolled' => $isEnrolled,
+    'isAdmin' => isAdmin(),
+    'quizMessage' => $_SESSION['message'] ?? null,
+    'messageType' => $_SESSION['message_type'] ?? null,
+    'slides' => $slides,
+    'currentSlide' => $currentSlide,
+    'totalSlides' => $totalSlides,
+    'currentSlideData' => $currentSlideData,
+    'quizModel' => $quizModel, // Передаем модель в шаблон
+    'courseModel' => $courseModel // Передаем модель в шаблон
+];
+
+// Очищаем сообщения из сессии
+unset($_SESSION['message']);
+unset($_SESSION['message_type']);
+
+// Подключение шаблона
+includeTemplate('pages/course.php', $templateData);
+?>
+🔧 Исправление 2: Обновите quiz_list.php
+php
+<?php
+// templates/main/components/quiz_list.php
+
+// Проверяем, что quizModel передан
+if (!isset($quizModel)) {
+    echo '<div class="alert alert-warning">Ошибка: модель тестов не загружена</div>';
+    return;
+}
+?>
+
+<div class="quizzes-container">
+    <?php if (empty($quizzes)): ?>
+    <div class="text-center py-5">
+        <i class="bi bi-question-circle text-muted" style="font-size: 4rem;"></i>
+        <h4 class="text-muted mt-3">Тесты не найдены</h4>
+        <p class="text-muted">
+            <?php if ($isAdmin): ?>
+                Создайте первый тест для проверки знаний студентов
+            <?php else: ?>
+                Тесты для этого курса пока не созданы
+            <?php endif; ?>
+        </p>
+        <?php if ($isAdmin): ?>
+        <button type="button" class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#createQuizModal">
+            <i class="bi bi-plus-circle"></i> Создать тест
+        </button>
+        <?php endif; ?>
+    </div>
+    <?php else: ?>
+    <div class="quizzes-grid">
+        <?php foreach ($quizzes as $quiz): 
+            // Безопасная проверка попыток
+            $hasAttempted = false;
+            $attempt = null;
+            $maxScore = 0;
+            $questionCount = 0;
+            
+            try {
+                $hasAttempted = $quizModel->hasAttempted($quiz['id'], $_SESSION['user_id']);
+                if ($hasAttempted) {
+                    $attempt = $quizModel->hasAttempted($quiz['id'], $_SESSION['user_id']);
+                }
+                $maxScore = $quizModel->getMaxScore($quiz['id']);
+                $questionCount = $quizModel->getQuestionCount($quiz['id']);
+            } catch (Exception $e) {
+                error_log("Ошибка при загрузке данных теста: " . $e->getMessage());
+            }
+        ?>
+        <div class="quiz-card card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                    <h5 class="card-title mb-1"><?= escape($quiz['title']) ?></h5>
+                    <?php if (!empty($quiz['description'])): ?>
+                    <div class="quiz-description text-muted small">
+                        <?= strip_tags($quiz['description']) ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <div class="d-flex gap-2 align-items-start">
+                    <?php if ($isAdmin): ?>
+                    <a href="edit_quiz.php?id=<?= $quiz['id'] ?>" 
+                       class="btn btn-sm btn-outline-warning"
+                       title="Редактировать тест">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <?php endif; ?>
+                    <?php if (isset($quiz['question_count'])): ?>
+                    <span class="badge bg-info">
+                        <?= $quiz['question_count'] ?> вопросов
+                    </span>
+                    <?php else: ?>
+                    <span class="badge bg-info">
+                        <?= $questionCount ?> вопросов
+                    </span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <!-- Quiz Stats -->
+                <div class="quiz-stats mb-3">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="stat-value"><?= $questionCount ?></div>
+                            <div class="stat-label small text-muted">Вопросов</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-value"><?= $maxScore ?></div>
+                            <div class="stat-label small text-muted">Макс. баллов</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-value"><?= $quiz['attempt_count'] ?? 0 ?></div>
+                            <div class="stat-label small text-muted">Попыток</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Attempt Status -->
+                <div class="attempt-status mb-3">
+                    <?php if ($hasAttempted): ?>
+                    <div class="alert alert-success py-2 mb-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-check-circle-fill me-2"></i>
+                                <strong>Тест пройден</strong>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold"><?= $attempt['score'] ?>/<?= $maxScore ?> баллов</div>
+                                <small class="text-muted">
+                                    <?= date('d.m.Y', strtotime($attempt['attempted_at'])) ?>
+                                </small>
+                            </div>
+                        </div>
+                        <?php if ($maxScore > 0): ?>
+                        <div class="progress mt-2" style="height: 4px;">
+                            <div class="progress-bar bg-success" 
+                                 style="width: <?= ($attempt['score'] / $maxScore) * 100 ?>%">
+                            </div>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                    <?php elseif ($isEnrolled || $isAdmin): ?>
+                    <div class="alert alert-warning py-2 mb-0">
+                        <i class="bi bi-clock me-2"></i>
+                        <strong>Тест доступен</strong>
+                        <small class="text-muted ms-2">Пройти можно только один раз</small>
+                    </div>
+                    <?php else: ?>
+                    <div class="alert alert-secondary py-2 mb-0">
+                        <i class="bi bi-lock me-2"></i>
+                        <strong>Запишитесь на курс</strong>
+                        <small class="text-muted ms-2">для доступа к тесту</small>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+            
+            <div class="card-footer bg-transparent">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <?php if ($hasAttempted): ?>
+                        <span class="badge bg-success">
+                            <i class="bi bi-check-circle"></i> Завершен
+                        </span>
+                        <?php elseif ($isEnrolled || $isAdmin): ?>
+                        <span class="badge bg-warning">
+                            <i class="bi bi-play-circle"></i> Доступен
+                        </span>
+                        <?php else: ?>
+                        <span class="badge bg-secondary">
+                            <i class="bi bi-lock"></i> Недоступен
+                        </span>
+                        <?php endif; ?>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <?php if (($isEnrolled || $isAdmin) && !$hasAttempted): ?>
+                        <a href="quiz.php?id=<?= $quiz['id'] ?>" 
+                           class="btn btn-primary btn-sm"
+                           onclick="return confirm('Вы уверены, что хотите начать тест? Помните, что пройти его можно только один раз.')">
+                            <i class="bi bi-play-circle"></i> Начать тест
+                        </a>
+                        <?php elseif ($hasAttempted): ?>
+                        <button class="btn btn-outline-secondary btn-sm" disabled>
+                            <i class="bi bi-check-circle"></i> Пройден
+                        </button>
+                        <?php endif; ?>
+                        
+                        <?php if ($isAdmin): ?>
+                        <a href="edit_quiz.php?id=<?= $quiz['id'] ?>" 
+                           class="btn btn-outline-warning btn-sm">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+
+    <!-- Quiz Statistics for Admin -->
+    <?php if ($isAdmin && count($quizzes) > 0): ?>
+    <div class="card mt-4">
+        <div class="card-header">
+            <h6 class="mb-0">
+                <i class="bi bi-graph-up"></i> Статистика тестов
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 text-center">
+                    <div class="stats-card-sm">
+                        <div class="stats-number"><?= count($quizzes) ?></div>
+                        <div class="stats-label">Всего тестов</div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="stats-card-sm" style="background: linear-gradient(135deg, #4facfe, #00f2fe);">
+                        <div class="stats-number"><?= array_sum(array_column($quizzes, 'attempt_count')) ?></div>
+                        <div class="stats-label">Всего попыток</div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="stats-card-sm" style="background: linear-gradient(135deg, #43e97b, #38f9d7);">
+                        <div class="stats-number">
+                            <?= array_sum(array_map(fn($q) => $quizModel->getMaxScore($q['id']), $quizzes)) ?>
+                        </div>
+                        <div class="stats-label">Всего баллов</div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="stats-card-sm" style="background: linear-gradient(135deg, #ff9a9e, #fecfef);">
+                        <div class="stats-number">
+                            <?= array_sum(array_map(fn($q) => $quizModel->getQuestionCount($q['id']), $quizzes)) ?>
+                        </div>
+                        <div class="stats-label">Всего вопросов</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+    <?php endif; ?>
+</div>
+
+<style>
+.quiz-card {
+    border-left: 4px solid var(--primary-color);
+    transition: all 0.3s ease;
+}
+
+.quiz-card:hover {
+    transform: translateX(5px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.quiz-description {
+    line-height: 1.4;
+    max-height: 3em;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.quiz-stats {
+    background: rgba(248, 249, 250, 0.8);
+    padding: 1rem;
+    border-radius: 0.5rem;
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--primary-color);
+    line-height: 1;
+}
+
+.stat-label {
+    margin-top: 0.25rem;
+}
+
+.attempt-status .alert {
+    margin-bottom: 0;
+    border: none;
+    border-radius: 0.375rem;
+}
+
+.stats-card-sm {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    text-align: center;
+}
+
+.stats-card-sm .stats-number {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 0.25rem;
+}
+
+.stats-card-sm .stats-label {
+    font-size: 0.8rem;
+    opacity: 0.9;
+}
+</style>
+🔧 Ключевые исправления:
+В course.php - передаем $quizModel и $courseModel в шаблон
+
+В quiz_list.php - добавляем проверку на существование $quizModel и обработку ошибок
+
+Добавлена безопасная инициализация переменных - даже при ошибках компонент будет работать
+
+Добавлено логирование ошибок - ошибки записываются в error_log
+
+Теперь компонент quiz_list.php будет корректно работать на странице курса!
+
+на странице https://test.iksik.ru/index.php в блоке Лучшие студенты появляется ошибка Fatal error: Uncaught PDOException: SQLSTATE[42000]: Syntax error or access violation: 1064 in /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/classes/User.php:173 Stack trace: #0 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/classes/User.php(173): PDOStatement->execute(Array) #1 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/templates/main/pages/index.php(293): User->getTopStudents(5) #2 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/config.php(76): include('/var/www/vhosts...') #3 /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/index.php(112): includeTemplate('pages/index.php', Array) #4 {main} thrown in /var/www/vhosts/u1040339.plsk.regruhosting.ru/test.iksik.ru/classes/User.php on line 173
+Ошибка в SQL запросе метода getTopStudents() в классе User.php. Давайте исправим это:
+
+🔧 Исправление метода getTopStudents() в User.php
+php
+// classes/User.php
+
+public function getTopStudents($limit = 10) {
+    try {
+        $sql = "SELECT * FROM users WHERE role = 'student' ORDER BY total_points DESC LIMIT ?";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([(int)$limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        error_log("Ошибка в getTopStudents: " . $e->getMessage());
+        return [];
+    }
+}
+🔧 Альтернативная версия (если нужна более сложная логика):
+php
+public function getTopStudents($limit = 10) {
+    try {
+        $sql = "SELECT 
+                    u.id,
+                    u.username,
+                    u.email,
+                    u.first_name,
+                    u.last_name,
+                    u.total_points,
+                    u.created_at,
+                    COUNT(qa.id) as quiz_attempts,
+                    AVG(qa.score) as avg_score
+                FROM users u
+                LEFT JOIN quiz_attempts qa ON u.id = qa.student_id
+                WHERE u.role = 'student'
+                GROUP BY u.id
+                ORDER BY u.total_points DESC, avg_score DESC
+                LIMIT ?";
+        
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([(int)$limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+    } catch (PDOException $e) {
+        error_log("Ошибка в getTopStudents: " . $e->getMessage());
+        
+        // Резервный запрос без JOIN
+        try {
+            $sql = "SELECT * FROM users WHERE role = 'student' ORDER BY total_points DESC LIMIT ?";
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([(int)$limit]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e2) {
+            error_log("Резервный запрос тоже не сработал: " . $e2->getMessage());
+            return [];
+        }
+    }
+}
+🔧 Временное исправление в index.php:
+Если нужно быстро починить главную страницу, временно закомментируйте или упростите блок с лучшими студентами:
+
+php
+<!-- Recent Activity for Admin -->
+<?php if (isAdmin()): ?>
+<div class="row mt-5">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-clock"></i> Последние попытки тестов
+                </h5>
+            </div>
+            <div class="card-body">
+                <?php
+                // Временно упрощенный запрос
+                try {
+                    $recentAttempts = $quizModel->getRecentAttempts(5);
+                } catch (Exception $e) {
+                    $recentAttempts = [];
+                }
+                
+                if (!empty($recentAttempts)):
+                ?>
+                <div class="list-group list-group-flush">
+                    <?php foreach ($recentAttempts as $attempt): ?>
+                    <div class="list-group-item px-0">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1"><?= escape($attempt['first_name'] . ' ' . $attempt['last_name']) ?></h6>
+                            <small class="text-muted">
+                                <?= date('H:i', strtotime($attempt['attempted_at'])) ?>
+                            </small>
+                        </div>
+                        <p class="mb-1 small">
+                            Тест: "<?= escape($attempt['quiz_title']) ?>"
+                        </p>
+                        <small class="text-muted">
+                            Курс: <?= escape($attempt['course_title']) ?> | 
+                            Баллы: <strong><?= $attempt['score'] ?></strong>
+                        </small>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php else: ?>
+                <p class="text-muted text-center mb-0">Попытки тестов отсутствуют</p>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-trophy"></i> Лучшие студенты
+                </h5>
+            </div>
+            <div class="card-body">
+                <?php
+                // Временно упрощенный запрос с обработкой ошибок
+                try {
+                    $topStudents = $userModel->getTopStudents(5);
+                } catch (Exception $e) {
+                    error_log("Ошибка при загрузке лучших студентов: " . $e->getMessage());
+                    $topStudents = [];
+                }
+                
+                if (!empty($topStudents)):
+                ?>
+                <div class="list-group list-group-flush">
+                    <?php foreach ($topStudents as $index => $student): ?>
+                    <div class="list-group-item px-0">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">
+                                    <span class="badge bg-primary me-2">#<?= $index + 1 ?></span>
+                                    <?= escape($student['first_name'] . ' ' . $student['last_name']) ?>
+                                </h6>
+                                <small class="text-muted">@<?= escape($student['username']) ?></small>
+                            </div>
+                            <span class="badge bg-success"><?= $student['total_points'] ?> баллов</span>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php else: ?>
+                <p class="text-muted text-center mb-0">Нет данных о студентах</p>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+🔧 Проверка структуры таблицы users:
+Выполните этот SQL запрос для проверки структуры таблицы:
+
+sql
+DESCRIBE users;
+Убедитесь, что существуют все необходимые поля:
+
+id
+
+username
+
+first_name
+
+last_name
+
+role
+
+total_points
+
+🚀 Рекомендую:
+Сначала применить простое исправление метода getTopStudents() в User.php
+
+Добавить обработку ошибок в index.php вокруг вызова метода
+
+Если ошибка останется - проверить структуру таблицы users
+
+Попробуйте первое простое исправление - оно должно решить проблему!
+
+на странице https://test.iksik.ru/admin.php?tab=courses не нажимается ни одна вкладка - Курсы, Пользователи, Создать
+Проблема с вкладками на странице админки. Давайте исправим это:
+
+🔧 Исправление 1: Обновите admin.php (корневой файл)
+php
+<?php
+// admin.php
+require_once 'config.php';
+
+if (!isLoggedIn() || !isAdmin()) {
+    redirect('index.php');
+}
+
+// Проверяем подключение к БД
+global $pdo;
+if ($pdo === null) {
+    die("Ошибка: подключение к базе данных не установлено.");
+}
+
+// Инициализация моделей
+$userModel = new User($pdo);
+$courseModel = new Course($pdo);
+$quizModel = new Quiz($pdo);
+
+// Определяем активную вкладку
+$activeTab = $_GET['tab'] ?? 'create';
+
+// Обработка создания пользователя
+if (isset($_POST['create_user'])) {
+    try {
+        $username = $_POST['username'];
+        $email = !empty($_POST['email']) ? $_POST['email'] : null;
+        $password = $_POST['password'];
+        $firstName = $_POST['first_name'];
+        $lastName = $_POST['last_name'];
+        $role = $_POST['role'];
+        
+        if ($userModel->create($username, $email, $password, $firstName, $lastName, $role)) {
+            $_SESSION['admin_message'] = "Пользователь успешно создан";
+            $_SESSION['message_type'] = 'success';
+        } else {
+            $_SESSION['admin_message'] = "Ошибка при создании пользователя";
+            $_SESSION['message_type'] = 'error';
+        }
+    } catch (Exception $e) {
+        $_SESSION['admin_message'] = $e->getMessage();
+        $_SESSION['message_type'] = 'error';
+    }
+    redirect('admin.php?tab=create');
+}
+
+// Обработка создания курса
+if (isset($_POST['create_course'])) {
+    try {
+        $title = $_POST['title'];
+        $description = $_POST['description'];
+        
+        if ($courseModel->create($title, $description, $_SESSION['user_id'])) {
+            $_SESSION['admin_message'] = "Курс успешно создан";
+            $_SESSION['message_type'] = 'success';
+        } else {
+            $_SESSION['admin_message'] = "Ошибка при создании курса";
+            $_SESSION['message_type'] = 'error';
+        }
+    } catch (Exception $e) {
+        $_SESSION['admin_message'] = $e->getMessage();
+        $_SESSION['message_type'] = 'error';
+    }
+    redirect('admin.php?tab=create');
+}
+
+// Обработка обновления пользователя
+if (isset($_POST['update_user'])) {
+    try {
+        $userId = $_POST['user_id'];
+        $username = $_POST['username'];
+        $email = !empty($_POST['email']) ? $_POST['email'] : null;
+        $firstName = $_POST['first_name'];
+        $lastName = $_POST['last_name'];
+        $password = !empty($_POST['password']) ? $_POST['password'] : null;
+        
+        if ($userModel->updateUser($userId, $username, $email, $firstName, $lastName, $password)) {
+            $_SESSION['admin_message'] = "Пользователь успешно обновлен";
+            $_SESSION['message_type'] = 'success';
+        } else {
+            $_SESSION['admin_message'] = "Ошибка при обновлении пользователя";
+            $_SESSION['message_type'] = 'error';
+        }
+    } catch (Exception $e) {
+        $_SESSION['admin_message'] = $e->getMessage();
+        $_SESSION['message_type'] = 'error';
+    }
+    redirect('admin.php?tab=users');
+}
+
+// Обработка удаления пользователя
+if (isset($_GET['delete_user'])) {
+    try {
+        $userId = $_GET['delete_user'];
+        if ($userId != $_SESSION['user_id'] && $userModel->deleteUser($userId)) {
+            $_SESSION['admin_message'] = "Пользователь успешно удален";
+            $_SESSION['message_type'] = 'success';
+        } else {
+            $_SESSION['admin_message'] = "Ошибка при удалении пользователя";
+            $_SESSION['message_type'] = 'error';
+        }
+    } catch (Exception $e) {
+        $_SESSION['admin_message'] = $e->getMessage();
+        $_SESSION['message_type'] = 'error';
+    }
+    redirect('admin.php?tab=users');
+}
+
+// Обработка обновления курса
+if (isset($_POST['update_course'])) {
+    try {
+        $courseId = $_POST['course_id'];
+        $title = $_POST['title'];
+        $description = $_POST['description'];
+        
+        if ($courseModel->update($courseId, $title, $description)) {
+            $_SESSION['admin_message'] = "Курс успешно обновлен";
+            $_SESSION['message_type'] = 'success';
+        } else {
+            $_SESSION['admin_message'] = "Ошибка при обновлении курса";
+            $_SESSION['message_type'] = 'error';
+        }
+    } catch (Exception $e) {
+        $_SESSION['admin_message'] = $e->getMessage();
+        $_SESSION['message_type'] = 'error';
+    }
+    redirect('admin.php?tab=courses');
+}
+
+// Обработка удаления курса
+if (isset($_GET['delete_course'])) {
+    try {
+        $courseId = $_GET['delete_course'];
+        if ($courseModel->delete($courseId)) {
+            $_SESSION['admin_message'] = "Курс успешно удален";
+            $_SESSION['message_type'] = 'success';
+        } else {
+            $_SESSION['admin_message'] = "Ошибка при удалении курса";
+            $_SESSION['message_type'] = 'error';
+        }
+    } catch (Exception $e) {
+        $_SESSION['admin_message'] = $e->getMessage();
+        $_SESSION['message_type'] = 'error';
+    }
+    redirect('admin.php?tab=courses');
+}
+
+// Получение данных для вкладок
+try {
+    $users = $userModel->getAllUsers();
+    $courses = $courseModel->getAll();
+} catch (Exception $e) {
+    error_log("Ошибка при загрузке данных для админки: " . $e->getMessage());
+    $users = [];
+    $courses = [];
+}
+
+// Получение сообщений (если есть)
+$adminMessage = $_SESSION['admin_message'] ?? null;
+$messageType = $_SESSION['message_type'] ?? null;
+
+// Очистка сообщений из сессии
+unset($_SESSION['admin_message']);
+unset($_SESSION['message_type']);
+
+// Подготовка данных для шаблона
+$templateData = [
+    'activeTab' => $activeTab,
+    'users' => $users,
+    'courses' => $courses,
+    'adminMessage' => $adminMessage,
+    'messageType' => $messageType,
+    'userModel' => $userModel,
+    'courseModel' => $courseModel,
+    'quizModel' => $quizModel
+];
+
+// Подключение шаблона
+includeTemplate('pages/admin.php', $templateData);
+?>
+🔧 Исправление 2: Обновите JavaScript в admin.php (шаблон)
+Добавьте/обновите JavaScript код в конце файла templates/main/pages/admin.php:
+
+html
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // User search functionality
+    const userSearch = document.getElementById('userSearch');
+    const usersTable = document.getElementById('usersTable');
+    
+    if (userSearch && usersTable) {
+        userSearch.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const rows = usersTable.querySelectorAll('tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+    }
+
+    // Edit User Modal
+    const editUserModal = document.getElementById('editUserModal');
+    if (editUserModal) {
+        editUserModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            
+            const userId = button.getAttribute('data-userid');
+            const username = button.getAttribute('data-username');
+            const email = button.getAttribute('data-email');
+            const firstName = button.getAttribute('data-firstname');
+            const lastName = button.getAttribute('data-lastname');
+            const role = button.getAttribute('data-role');
+            
+            const modal = this;
+            modal.querySelector('#edit_user_id').value = userId;
+            modal.querySelector('#edit_username').value = username;
+            modal.querySelector('#edit_email').value = email;
+            modal.querySelector('#edit_first_name').value = firstName;
+            modal.querySelector('#edit_last_name').value = lastName;
+            modal.querySelector('#display_role').textContent = role === 'admin' ? 'Администратор' : 'Студент';
+        });
+    }
+
+    // Tab persistence and activation
+    const adminTabs = document.querySelectorAll('#adminTabs button[data-bs-toggle="tab"]');
+    
+    adminTabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            const tabId = this.getAttribute('data-bs-target').substring(1);
+            
+            // Обновляем URL без перезагрузки страницы
+            const url = new URL(window.location);
+            url.searchParams.set('tab', tabId);
+            window.history.pushState({}, '', url);
+            
+            // Активируем вкладку
+            adminTabs.forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            
+            // Показываем соответствующий контент
+            const tabPanes = document.querySelectorAll('.tab-pane');
+            tabPanes.forEach(pane => {
+                pane.classList.remove('show', 'active');
+                if (pane.id === tabId) {
+                    pane.classList.add('show', 'active');
+                }
+            });
+        });
+    });
+
+    // Восстанавливаем активную вкладку при загрузке страницы
+    function setActiveTab() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const activeTab = urlParams.get('tab') || 'create';
+        
+        // Активируем соответствующую вкладку
+        const targetTab = document.querySelector(`#adminTabs button[data-bs-target="#${activeTab}"]`);
+        if (targetTab) {
+            targetTab.click();
+        }
+    }
+
+    // Вызываем при загрузке
+    setActiveTab();
+
+    // Обрабатываем навигацию по истории браузера
+    window.addEventListener('popstate', setActiveTab);
+
+    // Auto-focus on search when switching to users tab
+    const usersTab = document.getElementById('users-tab');
+    if (usersTab) {
+        usersTab.addEventListener('click', function() {
+            setTimeout(() => {
+                const searchInput = document.getElementById('userSearch');
+                if (searchInput) {
+                    searchInput.focus();
+                }
+            }, 100);
+        });
+    }
+
+    // Course search functionality
+    const courseSearch = document.getElementById('courseSearch');
+    const coursesTable = document.getElementById('coursesTable');
+    
+    if (courseSearch && coursesTable) {
+        courseSearch.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const rows = coursesTable.querySelectorAll('tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+    }
+});
+
+// Функция для подтверждения удаления
+function confirmDelete(action, itemName) {
+    return confirm(`Вы уверены, что хотите удалить "${itemName}"? Это действие нельзя отменить.`);
+}
+</script>
+🔧 Исправление 3: Проверьте HTML структуру вкладок в admin.php
+Убедитесь, что структура вкладок правильная:
+
+html
+<!-- Admin Tabs -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" id="adminTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link <?= $activeTab === 'create' ? 'active' : '' ?>" 
+                                id="create-tab" 
+                                data-bs-toggle="tab" 
+                                data-bs-target="#create" 
+                                type="button" 
+                                role="tab"
+                                aria-controls="create"
+                                aria-selected="<?= $activeTab === 'create' ? 'true' : 'false' ?>">
+                            <i class="bi bi-plus-circle me-2"></i>Создать
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link <?= $activeTab === 'users' ? 'active' : '' ?>" 
+                                id="users-tab" 
+                                data-bs-toggle="tab" 
+                                data-bs-target="#users" 
+                                type="button" 
+                                role="tab"
+                                aria-controls="users"
+                                aria-selected="<?= $activeTab === 'users' ? 'true' : 'false' ?>">
+                            <i class="bi bi-people me-2"></i>Пользователи
+                            <span class="badge bg-primary ms-1"><?= count($users) ?></span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link <?= $activeTab === 'courses' ? 'active' : '' ?>" 
+                                id="courses-tab" 
+                                data-bs-toggle="tab" 
+                                data-bs-target="#courses" 
+                                type="button" 
+                                role="tab"
+                                aria-controls="courses"
+                                aria-selected="<?= $activeTab === 'courses' ? 'true' : 'false' ?>">
+                            <i class="bi bi-journals me-2"></i>Курсы
+                            <span class="badge bg-primary ms-1"><?= count($courses) ?></span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content" id="adminTabContent">
+                    <!-- Create Tab -->
+                    <div class="tab-pane fade <?= $activeTab === 'create' ? 'show active' : '' ?>" 
+                         id="create" 
+                         role="tabpanel" 
+                         aria-labelledby="create-tab">
+                         <!-- Содержимое вкладки Создать -->
+                    </div>
+                    
+                    <!-- Users Tab -->
+                    <div class="tab-pane fade <?= $activeTab === 'users' ? 'show active' : '' ?>" 
+                         id="users" 
+                         role="tabpanel" 
+                         aria-labelledby="users-tab">
+                         <!-- Содержимое вкладки Пользователи -->
+                    </div>
+                    
+                    <!-- Courses Tab -->
+                    <div class="tab-pane fade <?= $activeTab === 'courses' ? 'show active' : '' ?>" 
+                         id="courses" 
+                         role="tabpanel" 
+                         aria-labelledby="courses-tab">
+                         <!-- Содержимое вкладки Курсы -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+🔧 Проверьте подключение Bootstrap:
+Убедитесь, что в footer.php подключен Bootstrap JavaScript:
+
+html
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+После этих исправлений вкладки должны работать корректно!
