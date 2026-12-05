@@ -1,0 +1,3 @@
+<?php $pageTitle='Профиль'; require __DIR__.'/../header.php'; ?>
+<h1><?= e($user['first_name'].' '.$user['last_name']) ?></h1><p class="panel">Всего баллов: <strong><?= e($user['total_points']) ?></strong></p><h2>Результаты тестов</h2><div class="table-wrap"><table><thead><tr><th>Курс</th><th>Тест</th><th>Баллы</th><th>Дата</th></tr></thead><tbody><?php foreach($results as $r): ?><tr><td><?= e($r['course_title']) ?></td><td><a href="<?= e(url('quiz.php?id='.$r['quiz_id'])) ?>"><?= e($r['quiz_title']) ?></a></td><td><?= e($r['score']) ?> / <?= e($r['max_score']) ?></td><td><?= e($r['attempted_at']) ?></td></tr><?php endforeach; ?></tbody></table></div>
+<?php require __DIR__.'/../footer.php'; ?>
