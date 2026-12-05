@@ -27,7 +27,22 @@ a=login('admin')
 for path in ['index.php','profile.php','admin.php','admin.php?tab=users','admin.php?tab=courses','admin_editor.php?type=course&id=1','admin_editor.php?type=quiz&id=1','course.php?id=1','quiz.php?id=1']:
     request(a,path)
 request(a,'admin.php',{'action':'create_user'},403)
+badges=request(a,'admin.php?tab=badges')
+assert 'Renamed award' in badges
+t=token(badges)
+assert 'Сохранено.' in request(a,'admin.php?tab=badges',dict(csrf_token=t,action='create_badge',title='HTTP award',description='HTTP description',icon='medal'))
+assert 'HTTP award' in request(a,'admin.php?tab=badges')
+request(a,'admin.php?tab=badges',dict(action='award_badge',badge_id=1,student_id=2),403)
 s=login('student')
+assert 'Renamed award' in request(s,'profile.php')
+request(s,'admin.php?tab=badges',expected=403)
+page=request(s,'course.php?id=1&slide=0')
+assert 'Отметить как изученный' in page
+sid=re.search(r'name="slide_id" value="(\d+)"',page).group(1)
+page=request(s,'course.php?id=1',dict(csrf_token=token(page),action='complete_slide',slide_id=sid,slide_index=0))
+assert 'Материал изучен' in page
+assert 'Материалы: 2 / 2' in request(s,'index.php')
+
 request(s,'admin.php',expected=403)
 request(s,'admin_editor.php?type=course&id=1',expected=403)
 request(s,'course.php?id=1')
