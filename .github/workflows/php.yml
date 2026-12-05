@@ -50,7 +50,7 @@ jobs:
       - run: |
           mkdir -p dist/lmsphp
           cp -r classes services utils templates assets database dist/lmsphp/
-          cp .htaccess config.php config.example.php index.php login.php logout.php course.php quiz.php profile.php admin.php admin_editor.php install.php INSTALL.md VERSION dist/lmsphp/
+          cp .htaccess config.php config.example.php index.php login.php logout.php course.php quiz.php profile.php admin.php admin_editor.php cover.php install.php INSTALL.md VERSION dist/lmsphp/
           cd dist
           zip -r lmsphp-0.1.0-rc.1.zip lmsphp
       - uses: actions/upload-artifact@v4
