@@ -1,0 +1,14 @@
+name: PHP checks
+on: [push, pull_request]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_mysql
+      - run: find . -name '*.php' -not -path './history/*' -print0 | xargs -0 -n1 php -l
+      - run: php tests/smoke.php
+      - run: node --check assets/js/main.js
