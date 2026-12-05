@@ -34,3 +34,18 @@ jobs:
           LMS_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=lms_test;charset=utf8mb4'
           LMS_TEST_USER: root
           LMS_TEST_PASSWORD: test-only
+  package:
+    needs: [lint, mysql]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p dist/lmsphp
+          cp -r classes services utils templates assets database dist/lmsphp/
+          cp .htaccess config.php config.example.php index.php login.php logout.php course.php quiz.php profile.php admin.php admin_editor.php install.php INSTALL.md VERSION dist/lmsphp/
+          cd dist
+          zip -r lmsphp-0.1.0-rc.1.zip lmsphp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lmsphp-0.1.0-rc.1
+          path: dist/lmsphp-0.1.0-rc.1.zip
