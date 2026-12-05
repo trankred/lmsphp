@@ -1,0 +1,3 @@
+<?php $pageTitle='Курсы'; require __DIR__.'/../header.php'; ?>
+<h1>Курсы</h1><div class="cards"><?php foreach($courses as $course): ?><article class="panel"><h2><a href="<?= e(url('course.php?id='.$course['id'])) ?>"><?= e($course['title']) ?></a></h2><p><?= e(strip_tags($course['description']??'')) ?></p><p>Тестов: <?= e($course['quiz_count']) ?> · Участников: <?= e($course['student_count']) ?></p><a href="<?= e(url('course.php?id='.$course['id'])) ?>"><?= in_array($course['id'],$enrolled)?'Продолжить':'Открыть' ?></a><?php if(isAdmin()): ?> · <a href="<?= e(url('admin_editor.php?type=course&id='.$course['id'])) ?>">Редактировать</a><?php endif; ?></article><?php endforeach; ?></div>
+<?php require __DIR__.'/../footer.php'; ?>
