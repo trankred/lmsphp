@@ -5,6 +5,9 @@ final class Course extends BaseModel {
     public function getAllCourses(): array {
         return $this->fetchAll('SELECT c.*, (SELECT COUNT(*) FROM course_enrollments e WHERE e.course_id=c.id) AS student_count,(SELECT COUNT(*) FROM quizzes q WHERE q.course_id=c.id) AS quiz_count FROM courses c ORDER BY c.title,c.id');
     }
+    public function getCatalogForStudent(int $student): array {
+        return $this->fetchAll('SELECT c.*, (SELECT COUNT(*) FROM course_enrollments e WHERE e.course_id=c.id) AS student_count, (SELECT COUNT(*) FROM quizzes q WHERE q.course_id=c.id) AS quiz_count, (SELECT COUNT(*) FROM quiz_attempts a JOIN quizzes q ON q.id=a.quiz_id WHERE q.course_id=c.id AND a.student_id=?) AS completed_quizzes FROM courses c ORDER BY c.title,c.id',[$student]);
+    }
     public function getUserCourses(int $student): array {
         return $this->fetchAll('SELECT c.* FROM courses c JOIN course_enrollments e ON e.course_id=c.id WHERE e.student_id=? ORDER BY c.title,c.id',[$student]);
     }
