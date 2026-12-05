@@ -12,3 +12,25 @@ jobs:
       - run: find . -name '*.php' -not -path './history/*' -print0 | xargs -0 -n1 php -l
       - run: php tests/smoke.php
       - run: node --check assets/js/main.js
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-only
+          MYSQL_DATABASE: lms_test
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_mysql
+      - run: php tests/mysql.php
+        env:
+          LMS_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=lms_test;charset=utf8mb4'
+          LMS_TEST_USER: root
+          LMS_TEST_PASSWORD: test-only
